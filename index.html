@@ -1,758 +1,2082 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="dark">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Veritas | Content Authenticity Inspector</title>
-    <!-- Tailwind CSS CDN -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="theme-color" content="#07090e">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="VERITASAI">
+    <meta name="mobile-web-app-capable" content="yes">
+    <title>VERITASAI // Cyber-Forensic Intelligence Terminal</title>
+    <link rel="manifest" href="/manifest.webmanifest">
+    <link rel="icon" type="image/png" href="/static/icon-64.png">
+    <link rel="apple-touch-icon" href="/static/icon-192.png">
     <script src="https://cdn.tailwindcss.com"></script>
-    <!-- Google Fonts: Inter -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
-    <!-- Font Awesome -->
-    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" rel="stylesheet">
     <style>
+        :root {
+            --bg-obsidian: #07090e;
+            --bg-mesh: #0f172a;
+            --cyan: #00f0ff;
+            --crimson: #ff2a5f;
+            --amber: #ffb800;
+            --glass-bg: rgba(15, 23, 42, 0.65);
+            --glass-border: rgba(56, 189, 248, 0.18);
+        }
+
+        * { box-sizing: border-box; }
+
         body {
-            font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-            background-color: #f8fafc;
-            color: #0f172a;
+            font-family: 'Space Grotesk', -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+            background-color: var(--bg-obsidian);
+            color: #e2e8f0;
+            -webkit-tap-highlight-color: transparent;
+            touch-action: manipulation;
+            overflow-x: hidden;
         }
+
         .font-mono {
-            font-family: 'JetBrains Mono', monospace;
+            font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
         }
-        /* Custom subtle transition for progress bar */
-        .progress-bar {
-            transition: width 0.9s cubic-bezier(0.16, 1, 0.3, 1);
+
+        /* Obsidian Ambient Mesh + Tactical Dot-Grid Backdrop */
+        .forensic-backdrop {
+            position: fixed;
+            inset: 0;
+            z-index: -1;
+            background:
+                radial-gradient(circle at 18% 12%, rgba(0, 240, 255, 0.08), transparent 38%),
+                radial-gradient(circle at 84% 20%, rgba(15, 23, 42, 0.95), transparent 45%),
+                radial-gradient(circle at 52% 92%, rgba(255, 42, 95, 0.06), transparent 40%),
+                #07090e;
         }
-        /* Drag hover state */
+        .forensic-grid {
+            position: fixed;
+            inset: 0;
+            z-index: -1;
+            background-image: radial-gradient(rgba(56, 189, 248, 0.13) 1px, transparent 1px);
+            background-size: 24px 24px;
+            mask-image: radial-gradient(ellipse at center, black 45%, transparent 92%);
+            pointer-events: none;
+        }
+
+        /* VisionOS / Palantir Glassmorphism Surface */
+        .glass-panel {
+            background: var(--glass-bg);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid var(--glass-border);
+            box-shadow:
+                inset 0 1px 0 rgba(255, 255, 255, 0.08),
+                0 16px 40px -16px rgba(0, 0, 0, 0.7);
+        }
+        .glass-subtle {
+            background: rgba(9, 14, 26, 0.62);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(56, 189, 248, 0.14);
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+        }
+
+        .glow-cyan { box-shadow: 0 0 18px rgba(0, 240, 255, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.1); }
+        .glow-crimson { box-shadow: 0 0 18px rgba(255, 42, 95, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.08); }
+
         .dropzone-active {
-            border-color: #3b82f6 !important;
-            background-color: #eff6ff !important;
+            border-color: #00f0ff !important;
+            background: rgba(0, 240, 255, 0.06) !important;
+            box-shadow: 0 0 28px rgba(0, 240, 255, 0.16);
         }
+
+        /* Laser Scanline Sweeping Animation */
+        @keyframes laserSweep {
+            0% { top: 0%; opacity: 0.9; }
+            50% { top: 96%; opacity: 1; }
+            100% { top: 0%; opacity: 0.9; }
+        }
+        .laser-line {
+            position: absolute;
+            left: 0;
+            right: 0;
+            height: 3px;
+            background: linear-gradient(90deg, transparent, #00f0ff 20%, #ffffff 50%, #00f0ff 80%, transparent);
+            box-shadow: 0 0 18px 3px rgba(0, 240, 255, 0.65);
+            animation: laserSweep 1.9s ease-in-out infinite;
+            z-index: 20;
+        }
+        .laser-trail {
+            position: absolute;
+            inset: 0;
+            background: repeating-linear-gradient(
+                0deg,
+                rgba(0, 240, 255, 0.03) 0px,
+                rgba(0, 240, 255, 0.03) 1px,
+                transparent 1px,
+                transparent 4px
+            );
+            pointer-events: none;
+        }
+
+        /* Skeleton Shimmer */
+        @keyframes shimmer {
+            0% { background-position: -200% 0; }
+            100% { background-position: 200% 0; }
+        }
+        .skeleton {
+            background: linear-gradient(90deg, rgba(15, 23, 42, 0.7) 25%, rgba(56, 189, 248, 0.12) 50%, rgba(15, 23, 42, 0.7) 75%);
+            background-size: 200% 100%;
+            animation: shimmer 1.5s infinite linear;
+        }
+
+        /* Progress Bar & Gauge Transitions */
+        .progress-bar { transition: width 0.8s cubic-bezier(0.22, 1, 0.36, 1); }
+        .gauge-ring { transition: stroke-dashoffset 0.9s cubic-bezier(0.22, 1, 0.36, 1), stroke 0.3s ease; }
+
+        /* Welcome Splash */
+        #welcomeSplash {
+            transition: opacity 0.45s ease, transform 0.45s ease, visibility 0.45s ease;
+        }
+        #welcomeSplash.splash-done {
+            opacity: 0;
+            transform: scale(1.02);
+            visibility: hidden;
+            pointer-events: none;
+        }
+        @keyframes splashBar {
+            0% { width: 6%; }
+            55% { width: 70%; }
+            100% { width: 100%; }
+        }
+        .splash-fill { animation: splashBar 2.0s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+
+        /* Interactive Before/After XAI Split Slider */
+        .xai-compare-wrap {
+            position: relative;
+            user-select: none;
+            -webkit-user-select: none;
+            touch-action: none;
+            overflow: hidden;
+        }
+        .xai-overlay-layer {
+            position: absolute;
+            inset: 0;
+            clip-path: inset(0 calc(100% - var(--split, 50%)) 0 0);
+            pointer-events: none;
+        }
+        .xai-divider {
+            position: absolute;
+            top: 0;
+            bottom: 0;
+            left: var(--split, 50%);
+            width: 2px;
+            background: #00f0ff;
+            box-shadow: 0 0 12px rgba(0, 240, 255, 0.85);
+            transform: translateX(-50%);
+            pointer-events: none;
+            z-index: 15;
+        }
+        .xai-handle {
+            position: absolute;
+            top: 50%;
+            left: var(--split, 50%);
+            transform: translate(-50%, -50%);
+            width: 34px;
+            height: 34px;
+            border-radius: 9999px;
+            background: rgba(7, 9, 14, 0.88);
+            border: 1.5px solid #00f0ff;
+            color: #00f0ff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 0 18px rgba(0, 240, 255, 0.5);
+            pointer-events: none;
+            z-index: 16;
+        }
+
+        /* Safe Area Support */
+        .safe-top { padding-top: env(safe-area-inset-top); }
+        .dock-bottom { bottom: max(1rem, env(safe-area-inset-bottom)); }
+        .main-bottom-pad { padding-bottom: calc(6.5rem + env(safe-area-inset-bottom)); }
+
+        ::-webkit-scrollbar { width: 5px; height: 5px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: rgba(56, 189, 248, 0.25); border-radius: 999px; }
     </style>
 </head>
-<body class="min-h-screen flex flex-col justify-between antialiased text-slate-800">
+<body class="min-h-screen antialiased selection:bg-[#00f0ff]/25 selection:text-[#00f0ff]">
 
-    <!-- Top Navigation Bar -->
-    <header class="w-full bg-white border-b border-slate-200 sticky top-0 z-30">
-        <div class="max-w-5xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
-            <div class="flex items-center gap-3">
-                <div class="w-9 h-9 rounded-lg bg-slate-900 text-white flex items-center justify-center shadow-sm">
-                    <i class="fa-solid fa-magnifying-glass-chart text-sm"></i>
+    <div class="forensic-backdrop"></div>
+    <div class="forensic-grid"></div>
+
+    <!-- WELCOME SPLASH SCREEN (~2.1s delay) -->
+    <div id="welcomeSplash" class="fixed inset-0 z-50 bg-[#07090e] flex flex-col items-center justify-center px-6">
+        <div class="w-full max-w-xs text-center">
+            <div class="w-16 h-16 mx-auto mb-5 rounded-2xl glass-panel glow-cyan p-1.5 flex items-center justify-center">
+                <img src="/static/icon-192.png" alt="VERITASAI" class="w-full h-full rounded-xl object-cover">
+            </div>
+            <div class="flex items-center justify-center gap-2 mb-1">
+                <span class="text-xl font-bold tracking-wider text-white">VERITASAI</span>
+                <span class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-[#00f0ff]/10 text-[#00f0ff] border border-[#00f0ff]/30">v3.0</span>
+            </div>
+            <p class="text-xs font-mono text-slate-400 mb-6 tracking-wide">CYBER-FORENSIC INTELLIGENCE TERMINAL</p>
+
+            <div class="w-full h-1 bg-slate-800/80 rounded-full overflow-hidden mb-3">
+                <div class="h-full bg-gradient-to-r from-[#00f0ff] to-sky-400 rounded-full splash-fill"></div>
+            </div>
+            <div class="flex items-center justify-between text-[11px] font-mono text-slate-400">
+                <span id="splashStatusText">INITIALIZING NEURAL PIPELINE...</span>
+                <button onclick="dismissWelcomeSplash()" class="text-[#00f0ff] hover:underline cursor-pointer">SKIP</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- COMMAND CENTER HEADER & TELEMETRY BAR -->
+    <header class="sticky top-0 z-40 safe-top bg-[#07090e]/80 backdrop-blur-xl border-b border-sky-400/15">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 h-15 py-2.5 flex items-center justify-between gap-3">
+            <!-- Brand -->
+            <div class="flex items-center gap-3 min-w-0">
+                <div class="w-9 h-9 rounded-xl glass-subtle p-0.5 border border-sky-400/25 shrink-0">
+                    <img src="/static/icon-64.png" alt="VERITASAI" class="w-full h-full rounded-lg object-cover">
                 </div>
-                <div>
+                <div class="min-w-0">
                     <div class="flex items-center gap-2">
-                        <span class="font-bold text-base tracking-tight text-slate-900">Veritas</span>
-                        <span class="text-xs font-medium px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 border border-slate-200">Inspector</span>
+                        <span class="font-bold text-sm sm:text-base tracking-wider text-white">VERITASAI</span>
+                        <span class="hidden sm:inline-block text-[10px] font-mono px-1.5 py-0.5 rounded bg-sky-400/10 text-sky-300 border border-sky-400/20">TERMINAL</span>
                     </div>
-                    <p class="text-[11px] text-slate-500 font-normal leading-none mt-0.5">Media & Text Authenticity Verification</p>
+                    <p class="text-[10px] font-mono text-slate-400 truncate">CLIP-ViT &bull; rPPG &bull; RoBERTa AUDIT</p>
                 </div>
             </div>
 
-            <!-- Segmented Control Tabs -->
-            <nav class="flex items-center bg-slate-100 p-1 rounded-xl border border-slate-200/80">
-                <button id="tab-image" onclick="switchTab('image')" class="flex items-center gap-2 px-4 py-1.5 text-xs font-semibold rounded-lg bg-white text-slate-900 shadow-sm transition-all">
-                    <i class="fa-regular fa-image text-xs"></i>
-                    <span>Image Inspection</span>
+            <!-- Live System Telemetry Status Pill + Mobile App Button -->
+            <div class="flex items-center gap-2 shrink-0">
+                <div id="systemTelemetryPill" class="flex items-center gap-2 px-3 py-1.5 rounded-full glass-subtle text-[10px] sm:text-[11px] font-mono">
+                    <span id="apiHealthDot" class="w-2 h-2 rounded-full bg-[#ffb800] animate-pulse"></span>
+                    <span id="telemetryCompute" class="text-slate-200 hidden md:inline">CONNECTING...</span>
+                    <span class="text-slate-600 hidden md:inline">|</span>
+                    <span id="telemetryPipeline" class="text-[#00f0ff]">PIPELINE: MULTIMODAL</span>
+                </div>
+
+                <button onclick="triggerInstallApp()" class="px-3 py-1.5 rounded-full glass-subtle hover:border-[#00f0ff]/45 text-[11px] font-mono text-slate-200 hover:text-[#00f0ff] active:scale-95 transition-all cursor-pointer flex items-center gap-1.5">
+                    <i class="fa-solid fa-mobile-screen text-[11px] text-[#00f0ff]"></i>
+                    <span class="hidden sm:inline">APP</span>
                 </button>
-                <button id="tab-text" onclick="switchTab('text')" class="flex items-center gap-2 px-4 py-1.5 text-xs font-medium rounded-lg text-slate-600 hover:text-slate-900 transition-all">
-                    <i class="fa-regular fa-file-lines text-xs"></i>
-                    <span>Text Analysis</span>
-                </button>
-            </nav>
+            </div>
         </div>
     </header>
 
-    <!-- Notification Toast / Banner (Hidden by default) -->
-    <div id="toast" class="hidden fixed top-20 right-4 sm:right-6 max-w-md bg-white border border-rose-200 text-rose-800 px-4 py-3 rounded-xl shadow-lg z-50 flex items-start gap-3 transition-all">
-        <i class="fa-solid fa-circle-exclamation text-rose-500 mt-0.5"></i>
-        <div class="flex-1 text-xs">
-            <p class="font-semibold" id="toastTitle">Unable to reach detection service</p>
-            <p class="text-slate-600 mt-0.5" id="toastMessage">Make sure the FastAPI backend is running at http://127.0.0.1:8000.</p>
+    <!-- MAIN TERMINAL WORKSPACE -->
+    <main class="max-w-6xl mx-auto px-4 sm:px-6 pt-5 sm:pt-7 main-bottom-pad">
+
+        <!-- ============================================================ -->
+        <!-- TAB 1: MULTIMODAL MEDIA SCANNER                              -->
+        <!-- ============================================================ -->
+        <section id="section-image" class="space-y-5">
+
+            <!-- Input Deck -->
+            <div class="glass-panel rounded-2xl p-4 sm:p-6">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+                    <div>
+                        <span class="text-[10px] font-mono uppercase tracking-widest text-[#00f0ff]">MODULE 01 // VISUAL FORENSICS</span>
+                        <h1 class="text-lg sm:text-xl font-bold text-white tracking-tight">Multimodal Media Scanner</h1>
+                    </div>
+                    <span class="text-[11px] font-mono text-slate-400">CLIP-ViT-B/32 + Attention Rollout + OCR</span>
+                </div>
+
+                <!-- Dropzone -->
+                <div id="dropzone" class="rounded-xl border border-dashed border-sky-400/25 bg-[#07090e]/55 hover:border-[#00f0ff]/60 hover:bg-[#00f0ff]/[0.03] p-7 sm:p-10 text-center transition-all cursor-pointer relative overflow-hidden" onclick="document.getElementById('fileInput').click()">
+                    <div class="w-12 h-12 rounded-xl glass-subtle border border-sky-400/25 flex items-center justify-center mx-auto mb-3 text-[#00f0ff]">
+                        <i class="fa-solid fa-crosshairs text-lg"></i>
+                    </div>
+                    <p class="text-sm font-semibold text-white">
+                        Drop image asset <span class="font-normal text-slate-400">or tap to select from device</span>
+                    </p>
+                    <p class="text-xs font-mono text-slate-400 mt-1.5">
+                        PNG / JPG / WEBP &bull; MAX 15MB &bull; CTRL+V PASTE READY
+                    </p>
+                    <input type="file" id="fileInput" class="hidden" accept="image/*" onchange="handleFile(this.files[0])">
+                </div>
+
+                <!-- Direct URL Verification Input -->
+                <div id="urlCheckRow" class="mt-4 pt-4 border-t border-sky-400/10 flex flex-col sm:flex-row gap-2.5">
+                    <div class="relative flex-1">
+                        <i class="fa-solid fa-link text-[11px] text-[#00f0ff]/70 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                        <input type="url" id="imageUrlInput" placeholder="https://target-domain.com/suspicious-image.jpg" class="w-full pl-9 pr-3 py-2.5 text-xs font-mono bg-[#07090e]/75 border border-sky-400/20 rounded-xl text-slate-100 placeholder-slate-500 focus:outline-none focus:border-[#00f0ff] transition-colors">
+                    </div>
+                    <button onclick="analyzeImageUrl()" class="px-5 py-2.5 rounded-xl bg-[#00f0ff]/10 hover:bg-[#00f0ff]/20 border border-[#00f0ff]/40 text-[#00f0ff] text-xs font-mono font-semibold active:scale-95 transition-all shrink-0 cursor-pointer">
+                        SCAN URL
+                    </button>
+                </div>
+
+                <!-- Selected Image Preview + Active Laser Scanline Stage -->
+                <div id="imagePreviewContainer" class="hidden flex-col">
+                    <div class="flex items-center justify-between pb-3 mb-4 border-b border-sky-400/15">
+                        <div class="flex items-center gap-3 min-w-0">
+                            <div class="w-8 h-8 rounded-lg glass-subtle flex items-center justify-center text-[#00f0ff] text-xs shrink-0">
+                                <i class="fa-regular fa-image"></i>
+                            </div>
+                            <div class="min-w-0">
+                                <p id="previewFilename" class="text-xs font-mono font-semibold text-white truncate">asset.jpg</p>
+                                <p id="previewFilesize" class="text-[11px] font-mono text-slate-400">0 KB</p>
+                            </div>
+                        </div>
+                        <button onclick="clearImage()" class="text-xs font-mono text-slate-400 hover:text-[#ff2a5f] px-2.5 py-1 rounded-lg glass-subtle cursor-pointer transition-colors">
+                            CLEAR
+                        </button>
+                    </div>
+
+                    <!-- Preview Frame with Laser Sweep -->
+                    <div class="relative w-full flex justify-center bg-[#04060a] rounded-xl border border-sky-400/20 p-3 mb-4 overflow-hidden">
+                        <div class="relative inline-block max-w-full overflow-hidden rounded-lg">
+                            <img id="imagePreview" class="max-h-72 rounded-lg object-contain block" src="" alt="Target Asset">
+                            <div id="scanLaserOverlay" class="hidden absolute inset-0 pointer-events-none">
+                                <div class="laser-trail"></div>
+                                <div class="laser-line"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Real-Time Step-by-Step Forensic Scan Terminal Log -->
+                    <div id="scanStepLog" class="hidden mb-4 p-3.5 rounded-xl bg-[#04060a]/90 border border-sky-400/20 font-mono text-[11px] space-y-1.5 text-slate-300">
+                        <div id="logStep1" class="flex items-center gap-2 opacity-40">
+                            <span class="text-[#00f0ff]">[..]</span>
+                            <span>Computing SHA-256 digest &amp; extracting EXIF / AI metadata...</span>
+                        </div>
+                        <div id="logStep2" class="flex items-center gap-2 opacity-40">
+                            <span class="text-[#00f0ff]">[..]</span>
+                            <span>Running CLIP-ViT-B/32 Attention Rollout (7&times;7 spatial patches)...</span>
+                        </div>
+                        <div id="logStep3" class="flex items-center gap-2 opacity-40">
+                            <span class="text-[#00f0ff]">[..]</span>
+                            <span>Fusing ViT ensemble &amp; scanning embedded OCR payload...</span>
+                        </div>
+                    </div>
+
+                    <div class="flex gap-2.5">
+                        <button onclick="analyzeImage()" id="btnAnalyzeImage" class="flex-1 py-3 px-4 bg-[#00f0ff] hover:bg-sky-300 text-[#07090e] rounded-xl text-xs font-bold tracking-wide flex items-center justify-center gap-2 active:scale-[0.99] transition-all cursor-pointer">
+                            <i class="fa-solid fa-radar"></i>
+                            <span>EXECUTE FORENSIC SCAN</span>
+                        </button>
+                        <button onclick="document.getElementById('fileInput').click()" class="py-3 px-4 glass-subtle hover:border-sky-400/40 text-slate-200 rounded-xl text-xs font-mono active:scale-95 transition-all cursor-pointer">
+                            SWAP
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- URL Scan Skeleton Loader -->
+            <div id="urlScanSkeleton" class="hidden glass-panel rounded-2xl p-6 space-y-4">
+                <div class="flex items-center gap-3">
+                    <div class="w-4 h-4 rounded-full border-2 border-[#00f0ff] border-t-transparent animate-spin"></div>
+                    <span id="urlLoaderLabel" class="text-xs font-mono text-[#00f0ff]">FETCHING REMOTE ASSET IN MEMORY...</span>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div class="h-36 rounded-xl skeleton"></div>
+                    <div class="md:col-span-2 h-36 rounded-xl skeleton"></div>
+                </div>
+            </div>
+
+            <!-- MEDIA SCAN RESULTS -->
+            <div id="imageResultsPanel" class="hidden space-y-5">
+
+                <!-- Top Verdict: Radial Threat Gauge + Signal Pills + SHA-256 -->
+                <div id="imageVerdictCard" class="glass-panel rounded-2xl p-5 sm:p-6">
+                    <div class="flex items-center justify-between mb-4 pb-3 border-b border-sky-400/10">
+                        <span class="text-[11px] font-mono uppercase tracking-widest text-slate-400">FORENSIC VERDICT // TELEMETRY</span>
+                        <button onclick="resetMediaScanner()" class="text-[11px] font-mono text-[#00f0ff] hover:underline cursor-pointer">
+                            NEW SCAN &rarr;
+                        </button>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-12 gap-6 items-center">
+                        <!-- Animated SVG Circular Threat Gauge -->
+                        <div class="md:col-span-4 flex flex-col items-center justify-center">
+                            <div class="relative w-40 h-40 flex items-center justify-center">
+                                <svg class="w-full h-full -rotate-90" viewBox="0 0 120 120">
+                                    <circle cx="60" cy="60" r="50" fill="none" stroke="rgba(148,163,184,0.14)" stroke-width="9"></circle>
+                                    <circle id="mediaGaugeRing" class="gauge-ring" cx="60" cy="60" r="50" fill="none" stroke="#00f0ff" stroke-width="9" stroke-linecap="round" stroke-dasharray="314.16" stroke-dashoffset="314.16"></circle>
+                                </svg>
+                                <div class="absolute inset-0 flex flex-col items-center justify-center text-center">
+                                    <span id="mediaGaugePct" class="text-3xl font-bold font-mono text-white">0%</span>
+                                    <span class="text-[10px] font-mono uppercase tracking-wider text-slate-400 mt-0.5">SYNTHETIC PROB</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Verdict Summary & Glowing Signal Badges -->
+                        <div class="md:col-span-8 space-y-4">
+                            <div>
+                                <div class="flex flex-wrap items-center gap-2 mb-1.5">
+                                    <span id="mediaVerdictPill" class="text-[11px] font-mono font-bold px-2.5 py-0.5 rounded-full border">AUTHENTIC</span>
+                                    <span id="mediaConfChip" class="text-[11px] font-mono text-slate-300 bg-slate-800/70 px-2.5 py-0.5 rounded-full border border-slate-700">CONF: --%</span>
+                                </div>
+                                <h2 id="mediaVerdictTitle" class="text-2xl font-bold text-white tracking-tight">--</h2>
+                                <p id="mediaMultimodalSub" class="text-xs text-slate-300 mt-1">--</p>
+                            </div>
+
+                            <!-- Glowing Signal Badges -->
+                            <div class="flex flex-wrap gap-2">
+                                <span id="sigVisualPill" class="text-[11px] font-mono px-2.5 py-1 rounded-lg glass-subtle">VISUAL: --</span>
+                                <span id="sigMetaPill" class="text-[11px] font-mono px-2.5 py-1 rounded-lg glass-subtle">METADATA: --</span>
+                                <span id="sigOcrPill" class="text-[11px] font-mono px-2.5 py-1 rounded-lg glass-subtle">OCR: --</span>
+                            </div>
+
+                            <!-- Real vs AI Split Bar -->
+                            <div>
+                                <div class="flex justify-between text-[11px] font-mono mb-1.5">
+                                    <span class="text-[#00f0ff]">AUTHENTIC: <strong id="mediaRealPct">--%</strong></span>
+                                    <span class="text-[#ff2a5f]">SYNTHETIC: <strong id="mediaAiPct">--%</strong></span>
+                                </div>
+                                <div class="w-full h-2 rounded-full bg-slate-800 overflow-hidden flex">
+                                    <div id="mediaRealBar" class="progress-bar h-full bg-[#00f0ff]" style="width:0%"></div>
+                                    <div id="mediaAiBar" class="progress-bar h-full bg-[#ff2a5f]" style="width:0%"></div>
+                                </div>
+                            </div>
+
+                            <!-- SHA-256 Hash -->
+                            <div class="p-2.5 rounded-lg bg-[#04060a]/80 border border-sky-400/15 flex items-center justify-between gap-2">
+                                <span class="text-[10px] font-mono text-slate-400 shrink-0">SHA-256</span>
+                                <span id="mediaSha256" class="text-[11px] font-mono text-sky-300 truncate">--</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Interactive XAI Heatmap Compare Slider + Embedded OCR -->
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+
+                    <!-- Interactive Before/After XAI Attention Rollout Compare Slider -->
+                    <div id="xaiHeatmapCard" class="hidden lg:col-span-7 glass-panel rounded-2xl p-5">
+                        <div class="flex items-center justify-between gap-2 mb-3">
+                            <div>
+                                <span class="text-[10px] font-mono uppercase tracking-widest text-[#00f0ff]">EXPLAINABLE AI // CLIP-ViT</span>
+                                <h3 class="text-sm font-bold text-white">Interactive Attention Rollout Compare</h3>
+                            </div>
+                            <span id="xaiSplitReadout" class="text-[11px] font-mono px-2 py-0.5 rounded bg-[#00f0ff]/10 text-[#00f0ff] border border-[#00f0ff]/30">50% SPLIT</span>
+                        </div>
+                        <p class="text-[11px] font-mono text-slate-400 mb-3">Drag slider across image to compare Source Crop vs. 7&times;7 [CLS] Inferno Heatmap.</p>
+
+                        <div class="flex justify-center bg-[#04060a] rounded-xl border border-sky-400/20 p-2">
+                            <div id="xaiCompareContainer" class="xai-compare-wrap rounded-lg w-full max-w-[448px] aspect-square" style="--split: 50%;">
+                                <!-- Base Layer: Heatmap Overlay -->
+                                <img id="xaiHeatmapImg" src="" alt="Attention Rollout Heatmap" class="w-full h-full object-cover block">
+                                <!-- Top Clipped Layer: Original 448x448 Crop -->
+                                <div class="xai-overlay-layer">
+                                    <img id="xaiOriginalImg" src="" alt="Original Crop" class="w-full h-full object-cover block">
+                                </div>
+                                <div class="xai-divider"></div>
+                                <div class="xai-handle"><i class="fa-solid fa-arrows-left-right text-xs"></i></div>
+                                <span class="absolute top-2.5 left-2.5 px-2 py-0.5 rounded bg-black/75 border border-white/15 text-[10px] font-mono text-slate-200 pointer-events-none z-10">ORIGINAL</span>
+                                <span class="absolute top-2.5 right-2.5 px-2 py-0.5 rounded bg-black/75 border border-[#00f0ff]/40 text-[10px] font-mono text-[#00f0ff] pointer-events-none z-10">XAI HEATMAP</span>
+                            </div>
+                        </div>
+
+                        <div class="mt-3 flex items-center gap-3">
+                            <span class="text-[10px] font-mono text-slate-400">ORIGINAL</span>
+                            <input id="xaiRangeInput" type="range" min="0" max="100" value="50" oninput="setXaiSplit(this.value)" class="flex-1 accent-[#00f0ff] cursor-pointer">
+                            <span class="text-[10px] font-mono text-[#00f0ff]">ROLLOUT</span>
+                        </div>
+                    </div>
+
+                    <!-- Embedded OCR Payload Card -->
+                    <div id="ocrCard" class="lg:col-span-5 glass-panel rounded-2xl p-5 flex flex-col justify-between">
+                        <div>
+                            <div class="flex items-center justify-between mb-3">
+                                <div>
+                                    <span class="text-[10px] font-mono uppercase tracking-widest text-sky-400">OCR EXTRACTION</span>
+                                    <h3 class="text-sm font-bold text-white">Embedded Text Audit</h3>
+                                </div>
+                                <span id="ocrVerdictBadge" class="text-[10px] font-mono font-semibold px-2 py-0.5 rounded-full border">NONE</span>
+                            </div>
+
+                            <div id="ocrFoundContainer" class="hidden space-y-3">
+                                <div class="flex items-baseline justify-between">
+                                    <span id="ocrVerdictHeading" class="text-base font-bold text-white">--</span>
+                                    <span id="ocrConfidenceValue" class="text-xs font-mono font-bold text-[#00f0ff]">0%</span>
+                                </div>
+                                <div class="w-full h-1.5 rounded-full bg-slate-800 overflow-hidden">
+                                    <div id="ocrConfidenceBar" class="progress-bar h-full rounded-full w-0"></div>
+                                </div>
+                                <div class="flex items-center justify-between text-[11px] font-mono text-slate-400">
+                                    <span id="ocrWordCountBadge">0 words</span>
+                                    <button onclick="copyExtractedText()" class="text-[#00f0ff] hover:underline cursor-pointer">
+                                        <span id="copyBtnText">COPY PAYLOAD</span>
+                                    </button>
+                                </div>
+                                <div id="ocrReadoutText" class="bg-[#04060a]/85 border border-sky-400/15 rounded-xl p-3 text-xs font-mono text-slate-300 leading-relaxed max-h-56 overflow-y-auto whitespace-pre-wrap select-text"></div>
+                            </div>
+
+                            <div id="ocrEmptyContainer" class="py-10 text-center">
+                                <i class="fa-solid fa-font text-slate-600 text-xl mb-2 block"></i>
+                                <p class="text-xs font-mono text-slate-400">NO TEXT PAYLOAD DETECTED</p>
+                                <p class="text-[11px] text-slate-500 mt-1">Assessment derived strictly from visual transformers and metadata.</p>
+                            </div>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+        </section>
+
+        <!-- ============================================================ -->
+        <!-- TAB 2: LIVE WEBCAM & VIDEO-CALL DEEPFAKE GUARD               -->
+        <!-- ============================================================ -->
+        <section id="section-liveness" class="hidden space-y-5">
+            <div class="glass-panel rounded-2xl p-4 sm:p-6">
+
+                <!-- Controls Header -->
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 mb-5 border-b border-sky-400/15">
+                    <div>
+                        <span class="text-[10px] font-mono uppercase tracking-widest text-[#00f0ff]">MODULE 02 // REAL-TIME LIVENESS</span>
+                        <h2 class="text-lg sm:text-xl font-bold text-white tracking-tight">Live Webcam &amp; Video-Call Guard</h2>
+                    </div>
+
+                    <div class="flex flex-wrap items-center gap-2">
+                        <select id="cameraSelect" class="bg-[#07090e]/85 border border-sky-400/25 rounded-xl px-3 py-2 text-xs font-mono text-slate-200 focus:outline-none focus:border-[#00f0ff] max-w-[180px]">
+                            <option value="">Default Webcam</option>
+                        </select>
+                        <button onclick="refreshCameras()" title="Refresh Cameras" class="p-2 rounded-xl glass-subtle text-slate-300 hover:text-[#00f0ff] active:scale-95 transition-all cursor-pointer">
+                            <i class="fa-solid fa-rotate text-xs"></i>
+                        </button>
+                        <button id="btnStartGuard" onclick="toggleLivenessGuard()" class="py-2 px-4 bg-[#00f0ff] hover:bg-sky-300 text-[#07090e] rounded-xl text-xs font-mono font-bold flex items-center gap-2 active:scale-95 transition-all cursor-pointer">
+                            <i id="btnStartGuardIcon" class="fa-solid fa-video"></i>
+                            <span id="btnStartGuardText">ARM GUARD</span>
+                        </button>
+                        <button id="btnRunChallenge" onclick="startReflectionChallenge()" disabled class="py-2 px-3.5 rounded-xl glass-subtle border border-amber-400/35 text-[#ffb800] hover:bg-[#ffb800]/10 disabled:opacity-35 disabled:cursor-not-allowed text-xs font-mono font-semibold flex items-center gap-1.5 active:scale-95 transition-all cursor-pointer">
+                            <i class="fa-solid fa-bolt"></i>
+                            <span>FLASH TEST</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- High-Contrast LIVE HUMAN / SPOOF ALERT Banner -->
+                <div id="liveVerdictBanner" class="p-4 rounded-xl glass-subtle border border-sky-400/20 mb-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div class="flex items-center gap-3">
+                        <div id="liveVerdictIconBox" class="w-10 h-10 rounded-xl flex items-center justify-center text-sm bg-slate-800/80 text-slate-300 border border-slate-700 shrink-0">
+                            <i id="liveVerdictIcon" class="fa-solid fa-shield-halved"></i>
+                        </div>
+                        <div>
+                            <div class="flex items-center gap-2">
+                                <span id="liveVerdictBadgeTag" class="text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-slate-800 text-slate-300">STANDBY</span>
+                                <span id="liveVerdictTitle" class="text-sm sm:text-base font-bold text-white">Awaiting Biometric Stream</span>
+                            </div>
+                            <p id="liveVerdictSummary" class="text-xs font-mono text-slate-400 mt-0.5">Arm Live Guard to capture rPPG pulse FFT, blink rate, CLIP textures, and reflection sync.</p>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-2 self-start sm:self-center shrink-0 font-mono">
+                        <span id="liveTrustScore" class="text-sm font-bold text-white bg-[#04060a]/80 px-3 py-1 rounded-lg border border-sky-400/20">--%</span>
+                        <span id="liveWsBadge" class="text-[11px] px-2.5 py-1 rounded-full border border-slate-700 bg-slate-900 text-slate-400">WS OFFLINE</span>
+                    </div>
+                </div>
+
+                <!-- Viewfinder + Biometric HUD + Real-Time Scrolling Pulse Waveform -->
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+
+                    <!-- Left: Biometric Viewfinder + Floating Telemetry Chips -->
+                    <div class="lg:col-span-6 space-y-3">
+                        <div class="relative w-full aspect-[4/3] bg-[#04060a] rounded-2xl overflow-hidden border border-sky-400/25 flex items-center justify-center">
+                            <video id="livenessVideo" autoplay playsinline muted class="w-full h-full object-cover scale-x-[-1] hidden"></video>
+                            <canvas id="livenessOverlay" class="absolute inset-0 w-full h-full pointer-events-none"></canvas>
+                            <canvas id="livenessCaptureCanvas" class="hidden"></canvas>
+
+                            <div id="videoPlaceholder" class="text-center px-6">
+                                <div class="w-12 h-12 rounded-2xl glass-subtle flex items-center justify-center mx-auto mb-3 text-slate-500">
+                                    <i class="fa-solid fa-video-slash text-lg"></i>
+                                </div>
+                                <p class="text-xs font-mono font-semibold text-slate-300">SENSOR OFFLINE</p>
+                                <p class="text-[11px] font-mono text-slate-500 mt-1">Select webcam or virtual camera (OBS/DeepFaceLive) and click ARM GUARD.</p>
+                            </div>
+
+                            <!-- Top-Left Live HUD Pill -->
+                            <div id="liveStreamPill" class="hidden absolute top-3 left-3 flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-black/75 border border-[#00f0ff]/35 text-[10px] font-mono text-[#00f0ff]">
+                                <span class="w-1.5 h-1.5 rounded-full bg-[#00f0ff] animate-ping"></span>
+                                <span id="liveFpsLabel">WS // 15 FPS</span>
+                            </div>
+
+                            <!-- Floating Glass Telemetry Chips Over Bottom of Viewfinder -->
+                            <div id="floatingHudChips" class="hidden absolute bottom-3 inset-x-3 flex flex-wrap gap-2 justify-between pointer-events-none">
+                                <div class="px-2.5 py-1 rounded-lg bg-black/70 backdrop-blur-md border border-[#00f0ff]/30 font-mono text-[10px] text-white">
+                                    HR: <span id="chipBpm" class="text-[#00f0ff] font-bold">-- BPM</span>
+                                </div>
+                                <div class="px-2.5 py-1 rounded-lg bg-black/70 backdrop-blur-md border border-sky-400/25 font-mono text-[10px] text-white">
+                                    SNR: <span id="chipSnr" class="text-sky-300 font-bold">-- dB</span>
+                                </div>
+                                <div class="px-2.5 py-1 rounded-lg bg-black/70 backdrop-blur-md border border-sky-400/25 font-mono text-[10px] text-white">
+                                    BLINKS: <span id="chipBlinks" class="text-sky-300 font-bold">0</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 4 Floating Glass Metric Tiles -->
+                        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 font-mono">
+                            <div class="p-3 rounded-xl glass-subtle">
+                                <span class="text-[10px] text-slate-400 block">HEART RATE</span>
+                                <span id="rppgBpmValue" class="text-lg font-bold text-[#00f0ff]">--</span>
+                                <span class="text-[10px] text-slate-400">BPM</span>
+                            </div>
+                            <div class="p-3 rounded-xl glass-subtle">
+                                <span class="text-[10px] text-slate-400 block">PULSE SNR</span>
+                                <span id="rppgSnrValue" class="text-lg font-bold text-white">--</span>
+                                <span class="text-[10px] text-slate-400">dB</span>
+                            </div>
+                            <div class="p-3 rounded-xl glass-subtle">
+                                <span class="text-[10px] text-slate-400 block">BLINKS (EAR)</span>
+                                <span id="blinkCountVal" class="text-lg font-bold text-white">0</span>
+                                <span id="earCurrentVal" class="text-[10px] text-sky-300 ml-1">--</span>
+                            </div>
+                            <div class="p-3 rounded-xl glass-subtle">
+                                <span class="text-[10px] text-slate-400 block">CLIP REAL</span>
+                                <span id="clipRealProb" class="text-lg font-bold text-[#00f0ff]">--%</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Right: Real-Time Scrolling Waveforms, FFT, Reflection & CLIP -->
+                    <div class="lg:col-span-6 space-y-4">
+
+                        <!-- Real-Time Scrolling rPPG Waveform & FFT Spectrum -->
+                        <div class="p-4 rounded-xl glass-subtle space-y-3">
+                            <div class="flex items-center justify-between">
+                                <div>
+                                    <span class="text-[10px] font-mono text-[#00f0ff] uppercase tracking-wider">rPPG BIOLOGICAL PULSE</span>
+                                    <h3 class="text-xs font-bold text-white">Green-Channel Pulse Waveform &amp; 5s FFT</h3>
+                                </div>
+                                <div class="flex items-center gap-2 font-mono text-[10px]">
+                                    <span id="rppgBufferValue" class="text-slate-400">0.0s / 5.0s</span>
+                                    <span id="rppgBadge" class="px-2 py-0.5 rounded-full border border-slate-700 text-slate-400">STANDBY</span>
+                                </div>
+                            </div>
+                            <div>
+                                <span class="text-[10px] font-mono text-slate-500 block mb-1">SCROLLING CARDIAC WAVEFORM</span>
+                                <canvas id="rppgWaveformCanvas" width="460" height="72" class="w-full h-18 rounded-lg bg-[#04060a] border border-sky-400/15"></canvas>
+                            </div>
+                            <div>
+                                <span class="text-[10px] font-mono text-slate-500 block mb-1">FFT POWER SPECTRUM (45 &ndash; 180 BPM)</span>
+                                <canvas id="rppgSpectrumCanvas" width="460" height="56" class="w-full h-14 rounded-lg bg-[#04060a] border border-sky-400/15"></canvas>
+                            </div>
+                        </div>
+
+                        <!-- Active Screen Reflection + CLIP + EAR Sparkline -->
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                            <!-- Screen Reflection Challenge -->
+                            <div class="p-4 rounded-xl glass-subtle flex flex-col justify-between">
+                                <div>
+                                    <div class="flex items-center justify-between mb-1.5">
+                                        <span class="text-xs font-bold text-white">Reflection Test</span>
+                                        <span id="challengeBadge" class="text-[10px] font-mono px-2 py-0.5 rounded-full border border-slate-700 text-slate-400">READY</span>
+                                    </div>
+                                    <p id="challengeStatusText" class="text-[11px] font-mono text-slate-400 leading-relaxed">
+                                        Flashes R/B/G frames to verify physical screen reflection.
+                                    </p>
+                                </div>
+                                <div class="mt-3 grid grid-cols-3 gap-1.5 text-center font-mono text-[10px]">
+                                    <div class="p-1.5 rounded bg-[#04060a] border border-sky-400/10">
+                                        <span class="text-slate-500 block">CORR</span>
+                                        <span id="challengeCorrVal" class="text-white font-bold">--</span>
+                                    </div>
+                                    <div class="p-1.5 rounded bg-[#04060a] border border-sky-400/10">
+                                        <span class="text-slate-500 block">R/B</span>
+                                        <span id="challengeRbVal" class="text-white font-bold">--</span>
+                                    </div>
+                                    <div class="p-1.5 rounded bg-[#04060a] border border-sky-400/10">
+                                        <span class="text-slate-500 block">SCORE</span>
+                                        <span id="challengeScoreVal" class="text-[#00f0ff] font-bold">--</span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Live CLIP + EAR Sparkline -->
+                            <div class="p-4 rounded-xl glass-subtle flex flex-col justify-between space-y-2.5">
+                                <div>
+                                    <div class="flex items-center justify-between mb-1">
+                                        <span class="text-xs font-bold text-white">CLIP + Blink Rate</span>
+                                        <span id="clipBadge" class="text-[10px] font-mono px-2 py-0.5 rounded-full border border-slate-700 text-slate-400">WAIT</span>
+                                    </div>
+                                    <div class="flex justify-between text-[10px] font-mono text-slate-400 mb-1">
+                                        <span id="clipModelTag">clip-vit-b32</span>
+                                        <span>AI RISK: <strong id="clipAiProb" class="text-[#ff2a5f]">--%</strong></span>
+                                    </div>
+                                    <div class="w-full h-1.5 rounded-full bg-slate-800 overflow-hidden">
+                                        <div id="clipRealBar" class="progress-bar h-full rounded-full bg-[#00f0ff] w-0"></div>
+                                    </div>
+                                </div>
+                                <div>
+                                    <div class="flex justify-between text-[10px] font-mono text-slate-400 mb-1">
+                                        <span>EAR SPARKLINE</span>
+                                        <span id="blinkRateVal">0.0/min</span>
+                                    </div>
+                                    <canvas id="earSparklineCanvas" width="220" height="38" class="w-full h-9 rounded bg-[#04060a] border border-sky-400/15"></canvas>
+                                </div>
+                            </div>
+                        </div>
+
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ============================================================ -->
+        <!-- TAB 3: AI TEXT & LINK AUDITOR                                -->
+        <!-- ============================================================ -->
+        <section id="section-text" class="hidden space-y-5">
+            <div class="glass-panel rounded-2xl p-4 sm:p-6">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+                    <div>
+                        <span class="text-[10px] font-mono uppercase tracking-widest text-[#00f0ff]">MODULE 03 // LINGUISTIC &amp; LINK AUDIT</span>
+                        <h2 class="text-lg sm:text-xl font-bold text-white tracking-tight">AI Text &amp; Link Auditor</h2>
+                    </div>
+                    <span class="text-[11px] font-mono text-slate-400">RoBERTa Detector + Perplexity &amp; Burstiness</span>
+                </div>
+
+                <div class="relative">
+                    <textarea id="textInput" rows="7" oninput="updateTextCounts()" class="w-full bg-[#04060a]/85 border border-sky-400/20 rounded-xl p-4 font-mono text-xs sm:text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:border-[#00f0ff] transition-colors resize-y" placeholder="Paste suspicious article text, code comments, or an https:// webpage URL to audit..."></textarea>
+                </div>
+
+                <div class="flex flex-wrap items-center justify-between gap-2 mt-2.5 text-[11px] font-mono text-slate-400">
+                    <div class="flex items-center gap-2">
+                        <span id="charCount">0 CHARS</span>
+                        <span>&bull;</span>
+                        <span id="wordCount">0 WORDS</span>
+                    </div>
+                    <div class="flex items-center gap-3">
+                        <button onclick="loadSampleText('ai')" class="text-[#ff2a5f] hover:underline cursor-pointer">SAMPLE AI</button>
+                        <button onclick="loadSampleText('human')" class="text-[#00f0ff] hover:underline cursor-pointer">SAMPLE HUMAN</button>
+                        <button onclick="clearText()" class="text-slate-400 hover:text-white cursor-pointer">CLEAR</button>
+                    </div>
+                </div>
+
+                <button onclick="analyzeTextOrLink()" id="btnAnalyzeText" class="w-full mt-4 py-3 px-4 bg-[#00f0ff] hover:bg-sky-300 text-[#07090e] rounded-xl text-xs font-bold tracking-wide flex items-center justify-center gap-2 active:scale-[0.99] transition-all cursor-pointer">
+                    <i class="fa-solid fa-terminal"></i>
+                    <span>RUN LINGUISTIC AUDIT</span>
+                </button>
+            </div>
+
+            <!-- Skeleton Loader for Text Audit -->
+            <div id="textSkeleton" class="hidden glass-panel rounded-2xl p-6 space-y-4">
+                <div class="flex items-center gap-3">
+                    <div class="w-4 h-4 rounded-full border-2 border-[#00f0ff] border-t-transparent animate-spin"></div>
+                    <span id="textLoaderLabel" class="text-xs font-mono text-[#00f0ff]">AUDITING TOKEN DISTRIBUTIONS &amp; BURSTINESS...</span>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div class="h-28 rounded-xl skeleton"></div>
+                    <div class="h-28 rounded-xl skeleton"></div>
+                </div>
+                <div class="h-32 rounded-xl skeleton"></div>
+            </div>
+
+            <!-- Text Audit Results -->
+            <div id="textResultsPanel" class="hidden space-y-5">
+                <div class="glass-panel rounded-2xl p-5 sm:p-6">
+                    <div class="grid grid-cols-1 md:grid-cols-12 gap-6 items-center">
+                        <!-- Circular Gauge -->
+                        <div class="md:col-span-4 flex flex-col items-center">
+                            <div class="relative w-36 h-36 flex items-center justify-center">
+                                <svg class="w-full h-full -rotate-90" viewBox="0 0 120 120">
+                                    <circle cx="60" cy="60" r="50" fill="none" stroke="rgba(148,163,184,0.14)" stroke-width="9"></circle>
+                                    <circle id="textGaugeRing" class="gauge-ring" cx="60" cy="60" r="50" fill="none" stroke="#00f0ff" stroke-width="9" stroke-linecap="round" stroke-dasharray="314.16" stroke-dashoffset="314.16"></circle>
+                                </svg>
+                                <div class="absolute inset-0 flex flex-col items-center justify-center text-center">
+                                    <span id="textGaugePct" class="text-2xl font-bold font-mono text-white">0%</span>
+                                    <span class="text-[9px] font-mono uppercase tracking-wider text-slate-400">AI PROB</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Verdict + Perplexity & Burstiness Bars -->
+                        <div class="md:col-span-8 space-y-4">
+                            <div class="flex flex-wrap items-center justify-between gap-2">
+                                <div>
+                                    <span id="textVerdictPill" class="text-[10px] font-mono font-bold px-2.5 py-0.5 rounded-full border inline-block mb-1">--</span>
+                                    <h3 id="textVerdictHeading" class="text-xl font-bold text-white">--</h3>
+                                </div>
+                                <span id="textConfChip" class="text-xs font-mono text-slate-200 bg-[#04060a]/80 px-3 py-1 rounded-lg border border-sky-400/20">CONF: --%</span>
+                            </div>
+
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                <div class="p-3 rounded-xl glass-subtle">
+                                    <div class="flex justify-between text-[11px] font-mono mb-1.5">
+                                        <span class="text-slate-300">PERPLEXITY INDEX</span>
+                                        <span id="perplexityVal" class="text-[#00f0ff] font-bold">--</span>
+                                    </div>
+                                    <div class="w-full h-2 rounded-full bg-slate-800 overflow-hidden">
+                                        <div id="perplexityBar" class="progress-bar h-full rounded-full bg-[#00f0ff] w-0"></div>
+                                    </div>
+                                    <span class="text-[10px] font-mono text-slate-500 mt-1 block">Higher = unpredictable human phrasing</span>
+                                </div>
+
+                                <div class="p-3 rounded-xl glass-subtle">
+                                    <div class="flex justify-between text-[11px] font-mono mb-1.5">
+                                        <span class="text-slate-300">BURSTINESS</span>
+                                        <span id="burstinessVal" class="text-sky-300 font-bold">--</span>
+                                    </div>
+                                    <div class="w-full h-2 rounded-full bg-slate-800 overflow-hidden">
+                                        <div id="burstinessBar" class="progress-bar h-full rounded-full bg-sky-400 w-0"></div>
+                                    </div>
+                                    <span class="text-[10px] font-mono text-slate-500 mt-1 block">Higher = varied sentence cadence</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Highlighted AI-Probable Sentences -->
+                <div class="glass-panel rounded-2xl p-5 sm:p-6">
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                        <span class="text-xs font-mono font-bold text-white">SENTENCE-LEVEL HEATMAP</span>
+                        <div class="flex items-center gap-3 text-[10px] font-mono">
+                            <span class="text-[#ff2a5f]">&block; AI-PROBABLE</span>
+                            <span class="text-[#00f0ff]">&block; HUMAN-LIKE</span>
+                        </div>
+                    </div>
+                    <div id="sentenceBreakdown" class="space-y-2 text-xs sm:text-sm leading-relaxed"></div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- FLOATING GLASSMORPHIC BOTTOM NAVIGATION DOCK -->
+    <nav id="floatingDock" class="fixed dock-bottom left-1/2 -translate-x-1/2 z-40 w-[calc(100%-1.5rem)] max-w-md glass-panel rounded-2xl p-1.5 border border-sky-400/25">
+        <div class="grid grid-cols-3 gap-1">
+            <button id="tab-image" onclick="switchTab('image')" class="flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 py-2 px-2 rounded-xl text-[11px] font-mono font-bold bg-[#00f0ff]/15 text-[#00f0ff] border border-[#00f0ff]/40 glow-cyan active:scale-95 transition-all cursor-pointer">
+                <i class="fa-solid fa-crosshairs text-xs"></i>
+                <span>Media Scan</span>
+            </button>
+            <button id="tab-liveness" onclick="switchTab('liveness')" class="flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 py-2 px-2 rounded-xl text-[11px] font-mono font-medium text-slate-400 hover:text-white border border-transparent active:scale-95 transition-all cursor-pointer">
+                <i class="fa-solid fa-video text-xs"></i>
+                <span>Live Guard</span>
+            </button>
+            <button id="tab-text" onclick="switchTab('text')" class="flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 py-2 px-2 rounded-xl text-[11px] font-mono font-medium text-slate-400 hover:text-white border border-transparent active:scale-95 transition-all cursor-pointer">
+                <i class="fa-solid fa-terminal text-xs"></i>
+                <span>Text Audit</span>
+            </button>
         </div>
-        <button onclick="hideToast()" class="text-slate-400 hover:text-slate-600 text-xs p-1">
+    </nav>
+
+    <!-- MOBILE PHONE INSTALL / LAN SHEET -->
+    <div id="mobileInstallModal" class="hidden fixed inset-0 z-50 bg-black/65 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4" onclick="if(event.target===this) closeMobileModal()">
+        <div class="glass-panel w-full sm:max-w-md rounded-t-2xl sm:rounded-2xl p-5 sm:p-6 border border-sky-400/25">
+            <div class="flex items-center justify-between mb-4">
+                <div class="flex items-center gap-2.5">
+                    <img src="/static/icon-64.png" alt="VERITASAI" class="w-7 h-7 rounded-lg border border-sky-400/30">
+                    <h3 class="text-sm font-bold text-white">Install Mobile App</h3>
+                </div>
+                <button onclick="closeMobileModal()" class="text-slate-400 hover:text-white p-1 cursor-pointer">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <div class="p-3 rounded-xl bg-[#04060a]/85 border border-sky-400/20 mb-4">
+                <span class="text-[10px] font-mono uppercase tracking-wider text-[#00f0ff] block mb-1">WI-FI PHONE TERMINAL URL</span>
+                <div class="flex items-center justify-between gap-2">
+                    <code id="mobileLanUrlText" class="text-xs font-mono text-white truncate">Loading...</code>
+                    <button onclick="copyMobileUrl()" class="px-3 py-1 rounded-lg bg-[#00f0ff] text-[#07090e] text-[11px] font-mono font-bold shrink-0 cursor-pointer">
+                        <span id="copyMobileUrlBtn">COPY</span>
+                    </button>
+                </div>
+            </div>
+
+            <div class="space-y-2.5 text-xs text-slate-300">
+                <div class="p-3 rounded-xl glass-subtle">
+                    <span class="font-bold text-white block mb-0.5"><i class="fa-brands fa-apple mr-1.5 text-[#00f0ff]"></i>iPhone (Safari)</span>
+                    Open the URL above in Safari &rarr; tap <strong>Share</strong> &rarr; <strong>Add to Home Screen</strong>.
+                </div>
+                <div class="p-3 rounded-xl glass-subtle">
+                    <span class="font-bold text-white block mb-0.5"><i class="fa-brands fa-android mr-1.5 text-[#00f0ff]"></i>Android (Chrome)</span>
+                    Open the URL in Chrome &rarr; tap <strong>&vellip;</strong> &rarr; <strong>Add to Home screen</strong> / <strong>Install app</strong>.
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- TOAST NOTIFICATION -->
+    <div id="toast" class="hidden fixed top-16 right-4 left-4 sm:left-auto sm:right-6 sm:max-w-sm glass-panel border border-[#ff2a5f]/40 text-white px-4 py-3 rounded-xl z-50 flex items-start gap-3">
+        <i class="fa-solid fa-triangle-exclamation text-[#ffb800] mt-0.5 text-xs"></i>
+        <div class="flex-1 text-xs">
+            <p class="font-bold font-mono text-white" id="toastTitle">ALERT</p>
+            <p class="text-slate-300 mt-0.5 leading-relaxed" id="toastMessage"></p>
+        </div>
+        <button onclick="hideToast()" class="text-slate-400 hover:text-white text-xs cursor-pointer">
             <i class="fa-solid fa-xmark"></i>
         </button>
     </div>
 
-    <!-- Main Container -->
-    <main class="flex-1 max-w-4xl w-full mx-auto px-4 sm:px-6 py-8 sm:py-10">
-
-        <!-- Intro Header -->
-        <div class="mb-6">
-            <h1 class="text-2xl font-bold tracking-tight text-slate-900" id="mainTitle">Analyze Image Authenticity</h1>
-            <p class="text-sm text-slate-500 mt-1" id="mainSubtitle">Upload a photo to evaluate visual features, camera metadata, and embedded text for synthetic generation signatures.</p>
-        </div>
-
-        <!-- Card Container -->
-        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 sm:p-8">
-
-            <!-- SECTION: IMAGE INSPECTION -->
-            <div id="section-image" class="block">
-                
-                <!-- Dropzone -->
-                <div id="dropzone" class="border-2 border-dashed border-slate-300 rounded-xl p-10 sm:p-12 text-center hover:border-slate-400 hover:bg-slate-50/60 transition-all cursor-pointer bg-slate-50/30" onclick="document.getElementById('fileInput').click()">
-                    <div class="w-14 h-14 rounded-full bg-white border border-slate-200 flex items-center justify-center mx-auto mb-3 shadow-xs text-slate-600">
-                        <i class="fa-solid fa-arrow-up-from-bracket text-lg"></i>
-                    </div>
-                    <p class="text-sm font-semibold text-slate-800">
-                        Click to upload <span class="font-normal text-slate-500">or drag and drop an image</span>
-                    </p>
-                    <p class="text-xs text-slate-400 mt-1.5">
-                        PNG, JPG, or WEBP up to 15MB • Automatic OCR text detection
-                    </p>
-                    <div class="mt-4 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-slate-100 text-[11px] font-medium text-slate-500 border border-slate-200/60">
-                        <i class="fa-regular fa-clipboard"></i>
-                        <span>You can also paste an image directly with Ctrl + V</span>
-                    </div>
-                    <input type="file" id="fileInput" class="hidden" accept="image/*" onchange="handleFile(this.files[0])">
-                </div>
-
-                <!-- Image Preview Box (Hidden initially) -->
-                <div id="imagePreviewContainer" class="hidden flex-col items-center">
-                    <div class="w-full flex items-center justify-between pb-3 mb-4 border-b border-slate-100">
-                        <div class="flex items-center gap-3">
-                            <div class="w-8 h-8 rounded-lg bg-slate-100 border border-slate-200 flex items-center justify-center text-slate-500 text-xs">
-                                <i class="fa-regular fa-image"></i>
-                            </div>
-                            <div>
-                                <p id="previewFilename" class="text-xs font-semibold text-slate-900 truncate max-w-[200px] sm:max-w-xs">image.jpg</p>
-                                <p id="previewFilesize" class="text-[11px] text-slate-500 font-mono">0 KB</p>
-                            </div>
-                        </div>
-                        <button onclick="clearImage()" class="text-xs font-medium text-slate-500 hover:text-rose-600 flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg hover:bg-slate-50 transition-colors">
-                            <i class="fa-regular fa-trash-can text-[11px]"></i>
-                            <span>Remove</span>
-                        </button>
-                    </div>
-
-                    <div class="w-full flex justify-center bg-slate-50 rounded-xl border border-slate-200/80 p-4 mb-6">
-                        <img id="imagePreview" class="max-h-80 rounded-lg shadow-xs object-contain border border-slate-200/60" src="" alt="Selected Preview">
-                    </div>
-
-                    <div class="w-full flex gap-3">
-                        <button onclick="analyzeImage()" id="btnAnalyzeImage" class="flex-1 py-2.5 px-4 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-sm font-semibold shadow-xs flex items-center justify-center gap-2 transition-all cursor-pointer">
-                            <i class="fa-solid fa-play text-xs"></i>
-                            <span>Inspect Image</span>
-                        </button>
-                        <button onclick="document.getElementById('fileInput').click()" class="py-2.5 px-4 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 rounded-xl text-sm font-medium transition-all">
-                            Choose another
-                        </button>
-                    </div>
-                </div>
-
+    <!-- FULL-SCREEN ACTIVE SCREEN-REFLECTION CHALLENGE OVERLAY -->
+    <div id="challengeOverlay" class="hidden fixed inset-0 z-50 flex flex-col items-center justify-center transition-colors duration-75" style="background-color: #07090e;">
+        <div class="glass-panel rounded-2xl px-6 py-5 max-w-sm w-[90%] text-center border border-white/20">
+            <div class="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-black/50 text-[11px] font-mono text-[#00f0ff] mb-2">
+                <span class="w-2 h-2 rounded-full bg-[#ffb800] animate-ping"></span>
+                <span id="challengeOverlayStep">PHASE 1 / 4</span>
             </div>
-
-            <!-- SECTION: TEXT ANALYSIS -->
-            <div id="section-text" class="hidden">
-                <div class="relative">
-                    <textarea id="textInput" rows="7" oninput="updateTextCounts()" class="w-full bg-slate-50/50 border border-slate-200 rounded-xl p-4 text-slate-800 placeholder-slate-400 text-sm focus:outline-none focus:ring-2 focus:ring-slate-900/10 focus:border-slate-400 transition-all resize-y" placeholder="Paste an article, paragraph, or essay here to check if it was generated by an AI model..."></textarea>
-                    
-                    <!-- Text Toolbar -->
-                    <div class="flex items-center justify-between mt-2 px-1 text-xs text-slate-500">
-                        <div class="flex items-center gap-2 font-mono text-[11px]" id="textCounters">
-                            <span id="charCount">0 characters</span>
-                            <span>•</span>
-                            <span id="wordCount">0 words</span>
-                        </div>
-                        <div class="flex items-center gap-2">
-                            <button onclick="loadSampleText('ai')" class="text-[11px] font-medium text-slate-600 hover:text-slate-900 underline decoration-slate-300 underline-offset-2">
-                                Sample AI text
-                            </button>
-                            <span class="text-slate-300">|</span>
-                            <button onclick="loadSampleText('human')" class="text-[11px] font-medium text-slate-600 hover:text-slate-900 underline decoration-slate-300 underline-offset-2">
-                                Sample Human text
-                            </button>
-                            <span class="text-slate-300">|</span>
-                            <button onclick="clearText()" class="text-[11px] font-medium text-slate-400 hover:text-rose-600">
-                                Clear
-                            </button>
-                        </div>
-                    </div>
-                </div>
-
-                <button onclick="analyzeText()" id="btnAnalyzeText" class="w-full mt-4 py-2.5 px-4 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-sm font-semibold shadow-xs flex items-center justify-center gap-2 transition-all cursor-pointer">
-                    <i class="fa-solid fa-play text-xs"></i>
-                    <span>Inspect Text</span>
-                </button>
-            </div>
-
-            <!-- LOADING SPINNER -->
-            <div id="loader" class="hidden flex-col items-center justify-center py-12">
-                <div class="w-10 h-10 border-3 border-slate-200 border-t-slate-800 rounded-full animate-spin mb-4"></div>
-                <p id="loaderStatus" class="text-sm font-medium text-slate-700">Analyzing content...</p>
-                <p class="text-xs text-slate-400 mt-1">Evaluating visual features and linguistic indicators</p>
-            </div>
-
-            <!-- RESULTS SECTION -->
-            <div id="resultBox" class="hidden mt-8 pt-8 border-t border-slate-200">
-                
-                <div class="flex items-center justify-between mb-5">
-                    <div>
-                        <h2 class="text-xs uppercase tracking-wider font-semibold text-slate-400">Analysis Summary</h2>
-                        <p class="text-sm font-semibold text-slate-800 mt-0.5" id="resultSubtitle">Multimodal Authenticity Report</p>
-                    </div>
-                    <button onclick="resetUI()" class="text-xs font-medium text-slate-500 hover:text-slate-900 flex items-center gap-1 px-2.5 py-1 rounded-md border border-slate-200 hover:bg-slate-50 transition-colors">
-                        <i class="fa-solid fa-rotate-right text-[10px]"></i>
-                        <span>Start New Scan</span>
-                    </button>
-                </div>
-
-                <!-- COMBINED MULTIMODAL VERDICT BANNER (For Image Scans) -->
-                <div id="multimodalBanner" class="p-4 rounded-xl border mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-slate-50 border-slate-200">
-                    <div class="flex items-center gap-3">
-                        <div id="multimodalIconBox" class="w-9 h-9 rounded-lg flex items-center justify-center text-sm font-bold bg-slate-200 text-slate-700 shrink-0">
-                            <i id="multimodalIcon" class="fa-solid fa-layer-group"></i>
-                        </div>
-                        <div>
-                            <span class="text-[11px] font-semibold text-slate-500 uppercase tracking-wider block">Unified Multimodal Assessment</span>
-                            <span id="multimodalVerdictText" class="text-sm font-bold text-slate-900">Authentic Visuals with Human-Written Text</span>
-                        </div>
-                    </div>
-                    <span id="multimodalPill" class="text-xs font-semibold px-2.5 py-1 rounded-full border self-start sm:self-center"></span>
-                </div>
-
-                <!-- DUAL DETECTION GRID: Image Visuals & Text (Side-by-Side) -->
-                <div id="dualResultsGrid" class="grid grid-cols-1 md:grid-cols-2 gap-5 mb-6">
-                    
-                    <!-- PANEL 1: Visual Image Analysis -->
-                    <div id="visualPanel" class="p-5 rounded-xl border bg-white border-slate-200 flex flex-col justify-between shadow-xs">
-                        <div>
-                            <div class="flex items-center justify-between mb-3">
-                                <div class="flex items-center gap-2">
-                                    <div class="w-7 h-7 rounded-lg bg-slate-100 border border-slate-200 flex items-center justify-center text-slate-600 text-xs">
-                                        <i class="fa-regular fa-image"></i>
-                                    </div>
-                                    <h3 class="text-xs font-semibold text-slate-800">1. Visual Image Analysis</h3>
-                                </div>
-                                <span id="visualBadge" class="text-[11px] font-semibold px-2 py-0.5 rounded-full border"></span>
-                            </div>
-                            
-                            <h4 id="visualVerdictHeading" class="text-xl font-bold text-slate-900 mb-1"></h4>
-                            <p id="visualDescription" class="text-xs text-slate-500 mb-4 leading-relaxed"></p>
-                        </div>
-
-                        <div>
-                            <div class="flex items-center justify-between text-xs text-slate-600 mb-1 font-medium">
-                                <span>Visual Confidence</span>
-                                <span id="visualConfidenceValue" class="font-bold text-slate-900">0%</span>
-                            </div>
-                            <div class="w-full bg-slate-100 rounded-full h-2 overflow-hidden border border-slate-200/60">
-                                <div id="visualConfidenceBar" class="progress-bar h-full rounded-full w-0"></div>
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- PANEL 2: Embedded Text (OCR) Analysis -->
-                    <div id="textPanel" class="p-5 rounded-xl border bg-white border-slate-200 flex flex-col justify-between shadow-xs">
-                        <div>
-                            <div class="flex items-center justify-between mb-3">
-                                <div class="flex items-center gap-2">
-                                    <div class="w-7 h-7 rounded-lg bg-slate-100 border border-slate-200 flex items-center justify-center text-slate-600 text-xs">
-                                        <i class="fa-solid fa-font"></i>
-                                    </div>
-                                    <h3 class="text-xs font-semibold text-slate-800">2. Embedded Text Analysis</h3>
-                                </div>
-                                <span id="ocrVerdictBadge" class="text-[11px] font-semibold px-2 py-0.5 rounded-full border"></span>
-                            </div>
-
-                            <!-- Case A: Text was found in the image -->
-                            <div id="ocrFoundContainer">
-                                <h4 id="ocrVerdictHeading" class="text-xl font-bold text-slate-900 mb-1"></h4>
-                                <div class="flex items-center justify-between text-xs text-slate-600 mb-1 font-medium">
-                                    <span>Linguistic Confidence</span>
-                                    <span id="ocrConfidenceValue" class="font-bold text-slate-900">0%</span>
-                                </div>
-                                <div class="w-full bg-slate-100 rounded-full h-2 mb-3 overflow-hidden border border-slate-200/60">
-                                    <div id="ocrConfidenceBar" class="progress-bar h-full rounded-full w-0"></div>
-                                </div>
-
-                                <!-- Text Snippet Box -->
-                                <div>
-                                    <div class="flex items-center justify-between text-[11px] text-slate-500 mb-1">
-                                        <span class="font-medium text-slate-600">Extracted Snippet</span>
-                                        <div class="flex items-center gap-2">
-                                            <span id="ocrWordCountBadge" class="text-[10px] bg-slate-100 text-slate-600 px-1.5 py-0.5 rounded font-mono">0 words</span>
-                                            <button onclick="copyExtractedText()" class="text-slate-600 hover:text-slate-900 font-medium flex items-center gap-1">
-                                                <i class="fa-regular fa-copy text-[10px]"></i>
-                                                <span id="copyBtnText">Copy</span>
-                                            </button>
-                                        </div>
-                                    </div>
-                                    <div id="ocrReadoutText" class="bg-slate-50 p-2.5 rounded-lg border border-slate-200/80 text-xs text-slate-700 font-mono leading-relaxed max-h-36 overflow-y-auto whitespace-pre-wrap select-text"></div>
-                                </div>
-                            </div>
-
-                            <!-- Case B: No text found in the image -->
-                            <div id="ocrEmptyContainer" class="hidden py-6 text-center">
-                                <div class="w-9 h-9 rounded-full bg-slate-100 flex items-center justify-center mx-auto mb-2 text-slate-400">
-                                    <i class="fa-regular fa-file-lines text-xs"></i>
-                                </div>
-                                <p class="text-xs font-semibold text-slate-700">No Embedded Text Detected</p>
-                                <p class="text-[11px] text-slate-400 mt-1 max-w-xs mx-auto leading-relaxed">No readable textual payload was detected in this image. Evaluation is based strictly on visual forensic patterns.</p>
-                            </div>
-                        </div>
-                    </div>
-
-                </div>
-
-                <!-- STANDALONE TEXT VERDICT CARD (Used for Text Analysis tab) -->
-                <div id="standaloneTextCard" class="hidden p-5 rounded-xl border mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                    <div class="flex items-start sm:items-center gap-3.5">
-                        <div id="textOnlyIconContainer" class="w-10 h-10 rounded-xl flex items-center justify-center text-lg shrink-0">
-                            <i id="textOnlyIcon" class="fa-solid fa-file-lines"></i>
-                        </div>
-                        <div>
-                            <span id="textOnlyBadge" class="text-[11px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full inline-block mb-1"></span>
-                            <h3 id="textOnlyHeading" class="text-xl font-bold text-slate-900"></h3>
-                            <p id="textOnlyDescription" class="text-xs text-slate-600 mt-0.5"></p>
-                        </div>
-                    </div>
-
-                    <div class="sm:text-right shrink-0 min-w-[140px] pt-2 sm:pt-0 border-t sm:border-t-0 border-slate-200/60">
-                        <span class="text-[11px] text-slate-500 font-medium block">Confidence Score</span>
-                        <span id="textOnlyConfidence" class="text-2xl font-bold text-slate-900 tracking-tight">0%</span>
-                        <div class="w-full bg-slate-200/80 rounded-full h-2 mt-1.5 overflow-hidden">
-                            <div id="textOnlyBar" class="progress-bar h-full rounded-full w-0"></div>
-                        </div>
-                    </div>
-                </div>
-
-            </div>
-
-        </div>
-
-        <!-- Help / Method Callout -->
-        <div class="mt-6 grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs text-slate-500">
-            <div class="p-4 rounded-xl bg-white border border-slate-200/80">
-                <span class="font-semibold text-slate-700 block mb-1">Visual Signatures</span>
-                <span>Analyzes pixel inconsistencies, diffusion noise patterns, and facial rendering cues.</span>
-            </div>
-            <div class="p-4 rounded-xl bg-white border border-slate-200/80">
-                <span class="font-semibold text-slate-700 block mb-1">Hardware Provenance</span>
-                <span>Checks camera metadata (EXIF make, model, timestamp) and authentic mobile capture traces.</span>
-            </div>
-            <div class="p-4 rounded-xl bg-white border border-slate-200/80">
-                <span class="font-semibold text-slate-700 block mb-1">Linguistic Analysis</span>
-                <span>Evaluates sentence length variability, perplexity, and stylistic markers of LLM outputs.</span>
+            <h3 id="challengeOverlayLabel" class="text-base font-bold text-white">Calibrating Baseline</h3>
+            <p class="text-xs font-mono text-slate-300 mt-1">Hold steady while monitor colors test physical reflection.</p>
+            <div class="w-full bg-white/15 rounded-full h-1.5 mt-4 overflow-hidden">
+                <div id="challengeOverlayProgress" class="bg-[#00f0ff] h-full rounded-full transition-all duration-150" style="width: 10%"></div>
             </div>
         </div>
+    </div>
 
-    </main>
-
-    <!-- Footer -->
-    <footer class="w-full border-t border-slate-200 bg-white py-6 mt-12">
-        <div class="max-w-5xl mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-500">
-            <div class="flex items-center gap-2">
-                <span class="font-medium text-slate-700">Veritas Content Inspector</span>
-                <span>•</span>
-                <span>Academic & Forensic Research Project</span>
-            </div>
-            <div class="text-slate-400">
-                FastAPI & Deep Learning Multimodal System
-            </div>
-        </div>
-    </footer>
-
-    <!-- Logic Script -->
     <script>
         let currentFile = null;
         let activeTab = 'image';
+        let deferredInstallPrompt = null;
+        let scanLogTimer = null;
 
-        // Auto-detect base API URL (supports standalone file:// opening or FastAPI served /)
-        const API_BASE = window.location.origin.includes('127.0.0.1') || window.location.origin.includes('localhost')
-            ? ''
-            : 'http://127.0.0.1:8000';
+        const isHttpOrigin = window.location.protocol === 'http:' || window.location.protocol === 'https:';
+        const API_BASE = isHttpOrigin ? '' : 'http://127.0.0.1:8000';
+        const WS_BASE = isHttpOrigin
+            ? `${window.location.protocol === 'https:' ? 'wss' : 'ws'}://${window.location.host}`
+            : 'ws://127.0.0.1:8000';
+        const LIVENESS_WS_URL = `${WS_BASE}/ws/liveness`;
 
-        // Switch Tabs
-        function switchTab(tab) {
-            activeTab = tab;
-            const isImage = tab === 'image';
-            
-            document.getElementById('section-image').classList.toggle('hidden', !isImage);
-            document.getElementById('section-text').classList.toggle('hidden', isImage);
-            
-            // Tab Buttons Styling
-            const tabImg = document.getElementById('tab-image');
-            const tabTxt = document.getElementById('tab-text');
-            if (isImage) {
-                tabImg.className = "flex items-center gap-2 px-4 py-1.5 text-xs font-semibold rounded-lg bg-white text-slate-900 shadow-sm transition-all";
-                tabTxt.className = "flex items-center gap-2 px-4 py-1.5 text-xs font-medium rounded-lg text-slate-600 hover:text-slate-900 transition-all";
-                document.getElementById('mainTitle').textContent = "Analyze Image Authenticity";
-                document.getElementById('mainSubtitle').textContent = "Upload a photo to evaluate visual features, camera metadata, and embedded text for synthetic generation signatures.";
-            } else {
-                tabTxt.className = "flex items-center gap-2 px-4 py-1.5 text-xs font-semibold rounded-lg bg-white text-slate-900 shadow-sm transition-all";
-                tabImg.className = "flex items-center gap-2 px-4 py-1.5 text-xs font-medium rounded-lg text-slate-600 hover:text-slate-900 transition-all";
-                document.getElementById('mainTitle').textContent = "Analyze Written Text";
-                document.getElementById('mainSubtitle').textContent = "Inspect text or articles to assess linguistic burstiness, perplexity, and stylistic cues typical of language models.";
+        // ============================================================
+        // WELCOME SPLASH SCREEN + HEALTH TELEMETRY + PWA
+        // ============================================================
+        let splashTimer = null;
+
+        function dismissWelcomeSplash() {
+            const splash = document.getElementById('welcomeSplash');
+            if (!splash || splash.classList.contains('splash-done')) return;
+            splash.classList.add('splash-done');
+            if (splashTimer) {
+                clearTimeout(splashTimer);
+                splashTimer = null;
             }
-
-            resetResults();
         }
 
-        // File Handling
+        window.addEventListener('DOMContentLoaded', () => {
+            setTimeout(() => {
+                const st = document.getElementById('splashStatusText');
+                if (st) st.textContent = 'SYSTEM READY // MULTIMODAL';
+            }, 1450);
+            splashTimer = setTimeout(dismissWelcomeSplash, 2100);
+            checkBackendHealth();
+            initXaiSlider();
+
+            if ('serviceWorker' in navigator && isHttpOrigin) {
+                navigator.serviceWorker.register('/sw.js').catch(() => {});
+            }
+        });
+
+        window.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape' || e.key === 'Enter') {
+                const splash = document.getElementById('welcomeSplash');
+                if (splash && !splash.classList.contains('splash-done')) dismissWelcomeSplash();
+            }
+        });
+
+        window.addEventListener('beforeinstallprompt', (e) => {
+            e.preventDefault();
+            deferredInstallPrompt = e;
+        });
+
+        async function triggerInstallApp() {
+            if (deferredInstallPrompt) {
+                deferredInstallPrompt.prompt();
+                await deferredInstallPrompt.userChoice;
+                deferredInstallPrompt = null;
+                return;
+            }
+            const modal = document.getElementById('mobileInstallModal');
+            modal.classList.remove('hidden');
+            try {
+                const res = await fetch(`${API_BASE}/network-info`);
+                if (res.ok) {
+                    const info = await res.json();
+                    document.getElementById('mobileLanUrlText').textContent = info.mobile_url || window.location.origin;
+                    return;
+                }
+            } catch (_) {}
+            document.getElementById('mobileLanUrlText').textContent = window.location.origin;
+        }
+
+        function closeMobileModal() {
+            document.getElementById('mobileInstallModal').classList.add('hidden');
+        }
+
+        function copyMobileUrl() {
+            const url = document.getElementById('mobileLanUrlText').textContent;
+            navigator.clipboard.writeText(url).then(() => {
+                const btn = document.getElementById('copyMobileUrlBtn');
+                btn.textContent = 'COPIED';
+                setTimeout(() => { btn.textContent = 'COPY'; }, 1600);
+            });
+        }
+
+        async function checkBackendHealth() {
+            const dot = document.getElementById('apiHealthDot');
+            const comp = document.getElementById('telemetryCompute');
+            const pipe = document.getElementById('telemetryPipeline');
+            try {
+                const res = await fetch(`${API_BASE}/health`);
+                if (res.ok) {
+                    const info = await res.json();
+                    dot.className = 'w-2 h-2 rounded-full bg-[#00f0ff] animate-pulse';
+                    comp.textContent = info.compute || 'ENGINE: ACTIVE';
+                    pipe.textContent = `PIPELINE: ${info.pipeline || 'MULTIMODAL'}`;
+                    return;
+                }
+            } catch (_) {}
+            dot.className = 'w-2 h-2 rounded-full bg-[#ff2a5f]';
+            comp.textContent = 'BACKEND OFFLINE';
+        }
+
+        // ============================================================
+        // FLOATING DOCK TAB NAVIGATION
+        // ============================================================
+        function switchTab(tab) {
+            if (activeTab === 'liveness' && tab !== 'liveness') {
+                stopLivenessGuard();
+            }
+            activeTab = tab;
+
+            const isImage = tab === 'image';
+            const isLiveness = tab === 'liveness';
+            const isText = tab === 'text';
+
+            document.getElementById('section-image').classList.toggle('hidden', !isImage);
+            document.getElementById('section-liveness').classList.toggle('hidden', !isLiveness);
+            document.getElementById('section-text').classList.toggle('hidden', !isText);
+
+            const activeDock = "flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 py-2 px-2 rounded-xl text-[11px] font-mono font-bold bg-[#00f0ff]/15 text-[#00f0ff] border border-[#00f0ff]/40 glow-cyan active:scale-95 transition-all cursor-pointer";
+            const idleDock = "flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 py-2 px-2 rounded-xl text-[11px] font-mono font-medium text-slate-400 hover:text-white border border-transparent active:scale-95 transition-all cursor-pointer";
+
+            document.getElementById('tab-image').className = isImage ? activeDock : idleDock;
+            document.getElementById('tab-liveness').className = isLiveness ? activeDock : idleDock;
+            document.getElementById('tab-text').className = isText ? activeDock : idleDock;
+
+            if (isLiveness) refreshCameras();
+        }
+
+        // ============================================================
+        // TAB 1: MULTIMODAL MEDIA SCANNER + LASER ANIMATION + XAI SLIDER
+        // ============================================================
+        function formatBytes(bytes) {
+            if (!bytes) return '0 B';
+            const k = 1024;
+            const sizes = ['B', 'KB', 'MB', 'GB'];
+            const i = Math.floor(Math.log(bytes) / Math.log(k));
+            return `${parseFloat((bytes / Math.pow(k, i)).toFixed(1))} ${sizes[i]}`;
+        }
+
         function handleFile(file) {
             if (!file) return;
             if (!file.type.startsWith('image/')) {
-                showToast("Invalid file format", "Please select a valid image file (JPG, PNG, or WEBP).");
+                showToast("INVALID ASSET", "Select a PNG, JPG, or WEBP image file.");
                 return;
             }
-
             currentFile = file;
-            document.getElementById('previewFilename').textContent = file.name;
+            document.getElementById('previewFilename').textContent = file.name || 'clipboard-capture.png';
             document.getElementById('previewFilesize').textContent = formatBytes(file.size);
 
             const reader = new FileReader();
             reader.onload = (e) => {
                 document.getElementById('imagePreview').src = e.target.result;
                 document.getElementById('dropzone').classList.add('hidden');
+                document.getElementById('urlCheckRow').classList.add('hidden');
                 document.getElementById('imagePreviewContainer').classList.remove('hidden');
+                document.getElementById('imagePreviewContainer').classList.add('flex');
             };
             reader.readAsDataURL(file);
-            resetResults();
+            document.getElementById('imageResultsPanel').classList.add('hidden');
         }
 
         function clearImage() {
             currentFile = null;
+            stopLaserScanAnimation();
             document.getElementById('fileInput').value = '';
             document.getElementById('imagePreview').src = '';
             document.getElementById('imagePreviewContainer').classList.add('hidden');
+            document.getElementById('imagePreviewContainer').classList.remove('flex');
             document.getElementById('dropzone').classList.remove('hidden');
-            resetResults();
+            document.getElementById('urlCheckRow').classList.remove('hidden');
+            document.getElementById('imageResultsPanel').classList.add('hidden');
+            document.getElementById('urlScanSkeleton').classList.add('hidden');
         }
 
-        // Drag and drop event listeners
+        function resetMediaScanner() {
+            clearImage();
+        }
+
         const dropzone = document.getElementById('dropzone');
-        ['dragenter', 'dragover'].forEach(eventName => {
-            dropzone.addEventListener(eventName, (e) => {
-                e.preventDefault();
-                dropzone.classList.add('dropzone-active');
-            }, false);
+        ['dragenter', 'dragover'].forEach(ev => {
+            dropzone.addEventListener(ev, (e) => { e.preventDefault(); dropzone.classList.add('dropzone-active'); });
         });
-        ['dragleave', 'drop'].forEach(eventName => {
-            dropzone.addEventListener(eventName, (e) => {
-                e.preventDefault();
-                dropzone.classList.remove('dropzone-active');
-            }, false);
+        ['dragleave', 'drop'].forEach(ev => {
+            dropzone.addEventListener(ev, (e) => { e.preventDefault(); dropzone.classList.remove('dropzone-active'); });
         });
         dropzone.addEventListener('drop', (e) => {
-            const dt = e.dataTransfer;
-            const files = dt.files;
-            if (files && files.length > 0) {
-                handleFile(files[0]);
-            }
+            const files = e.dataTransfer && e.dataTransfer.files;
+            if (files && files.length > 0) handleFile(files[0]);
         });
 
-        // Clipboard paste image support
         window.addEventListener('paste', (e) => {
             if (activeTab !== 'image') return;
-            const items = (e.clipboardData || e.originalEvent.clipboardData).items;
+            const items = (e.clipboardData || (e.originalEvent && e.originalEvent.clipboardData) || {}).items || [];
             for (let i = 0; i < items.length; i++) {
-                if (items[i].type.indexOf('image') !== -1) {
-                    const blob = items[i].getAsFile();
-                    handleFile(blob);
+                if (items[i].type && items[i].type.indexOf('image') !== -1) {
+                    handleFile(items[i].getAsFile());
                     break;
                 }
             }
         });
 
-        // Text counters & utilities
+        function startLaserScanAnimation() {
+            document.getElementById('scanLaserOverlay').classList.remove('hidden');
+            const logBox = document.getElementById('scanStepLog');
+            logBox.classList.remove('hidden');
+
+            const steps = ['logStep1', 'logStep2', 'logStep3'];
+            steps.forEach(id => {
+                const el = document.getElementById(id);
+                el.className = 'flex items-center gap-2 opacity-40';
+                el.querySelector('span').textContent = '[..]';
+            });
+
+            let idx = 0;
+            const advance = () => {
+                if (idx >= steps.length) return;
+                const el = document.getElementById(steps[idx]);
+                el.className = 'flex items-center gap-2 text-[#00f0ff] opacity-100';
+                el.querySelector('span').textContent = '[✓]';
+                idx++;
+            };
+            advance();
+            scanLogTimer = setInterval(advance, 550);
+        }
+
+        function stopLaserScanAnimation() {
+            if (scanLogTimer) {
+                clearInterval(scanLogTimer);
+                scanLogTimer = null;
+            }
+            document.getElementById('scanLaserOverlay').classList.add('hidden');
+            ['logStep1', 'logStep2', 'logStep3'].forEach(id => {
+                const el = document.getElementById(id);
+                el.className = 'flex items-center gap-2 text-[#00f0ff] opacity-100';
+                el.querySelector('span').textContent = '[✓]';
+            });
+        }
+
+        async function analyzeImage() {
+            if (!currentFile) return;
+            document.getElementById('imageResultsPanel').classList.add('hidden');
+            startLaserScanAnimation();
+
+            const formData = new FormData();
+            formData.append('file', currentFile);
+
+            try {
+                const res = await fetch(`${API_BASE}/detect/image`, { method: 'POST', body: formData });
+                if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                const data = await res.json();
+                stopLaserScanAnimation();
+                renderImageResults(data);
+            } catch (err) {
+                stopLaserScanAnimation();
+                showToast("SCAN FAILED", "Could not reach backend detection API.");
+            }
+        }
+
+        async function analyzeImageUrl() {
+            const url = document.getElementById('imageUrlInput').value.trim();
+            if (!url) {
+                showToast("MISSING URL", "Enter an http:// or https:// image URL.");
+                return;
+            }
+            document.getElementById('imageResultsPanel').classList.add('hidden');
+            document.getElementById('urlScanSkeleton').classList.remove('hidden');
+
+            try {
+                const res = await fetch(`${API_BASE}/verify-url`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ image_url: url })
+                });
+                const data = await res.json().catch(() => ({}));
+                if (!res.ok) throw new Error(data.detail || `HTTP ${res.status}`);
+                document.getElementById('urlScanSkeleton').classList.add('hidden');
+                renderImageResults(data, url);
+            } catch (err) {
+                document.getElementById('urlScanSkeleton').classList.add('hidden');
+                showToast("URL SCAN FAILED", err.message || "Unable to fetch remote image.");
+            }
+        }
+
+        function setRadialGauge(ringId, pctId, aiPct) {
+            const ring = document.getElementById(ringId);
+            const pctEl = document.getElementById(pctId);
+            const circumference = 2 * Math.PI * 50; // 314.16
+            const clamped = Math.max(0, Math.min(100, aiPct));
+            const offset = circumference * (1 - clamped / 100);
+            const isSynthetic = clamped >= 50;
+
+            ring.style.stroke = isSynthetic ? '#ff2a5f' : '#00f0ff';
+            ring.style.filter = isSynthetic
+                ? 'drop-shadow(0 0 8px rgba(255,42,95,0.6))'
+                : 'drop-shadow(0 0 8px rgba(0,240,255,0.55))';
+            setTimeout(() => { ring.style.strokeDashoffset = offset; }, 40);
+            pctEl.textContent = `${Math.round(clamped)}%`;
+            pctEl.className = `text-3xl font-bold font-mono ${isSynthetic ? 'text-[#ff2a5f]' : 'text-[#00f0ff]'}`;
+        }
+
+        function renderImageResults(data, fallbackSrc = '') {
+            const panel = document.getElementById('imageResultsPanel');
+            panel.classList.remove('hidden');
+
+            const isImgAI = /ai|generated/i.test(data.prediction || '');
+            const aiPct = typeof data.ai_probability === 'number' ? data.ai_probability : (isImgAI ? data.confidence_score : 100 - data.confidence_score);
+            const realPct = typeof data.real_probability === 'number' ? data.real_probability : round1(100 - aiPct);
+
+            setRadialGauge('mediaGaugeRing', 'mediaGaugePct', aiPct);
+
+            const verdictCard = document.getElementById('imageVerdictCard');
+            const pill = document.getElementById('mediaVerdictPill');
+            verdictCard.className = `glass-panel rounded-2xl p-5 sm:p-6 ${isImgAI ? 'glow-crimson' : 'glow-cyan'}`;
+
+            if (isImgAI) {
+                pill.className = "text-[11px] font-mono font-bold px-2.5 py-0.5 rounded-full border bg-[#ff2a5f]/15 text-[#ff2a5f] border-[#ff2a5f]/40";
+                pill.textContent = "SYNTHETIC ALERT";
+            } else {
+                pill.className = "text-[11px] font-mono font-bold px-2.5 py-0.5 rounded-full border bg-[#00f0ff]/15 text-[#00f0ff] border-[#00f0ff]/40";
+                pill.textContent = "VERIFIED REAL";
+            }
+
+            document.getElementById('mediaVerdictTitle').textContent = data.prediction;
+            document.getElementById('mediaMultimodalSub').textContent = data.multimodal_verdict || data.prediction;
+            document.getElementById('mediaConfChip').textContent = `CONF: ${data.confidence_score}%`;
+            document.getElementById('mediaRealPct').textContent = `${realPct}%`;
+            document.getElementById('mediaAiPct').textContent = `${aiPct}%`;
+            document.getElementById('mediaRealBar').style.width = `${realPct}%`;
+            document.getElementById('mediaAiBar').style.width = `${aiPct}%`;
+            document.getElementById('mediaSha256').textContent = data.sha256_hash || 'LOCAL_MEMORY_BUFFER';
+
+            // Glowing signal pills
+            const sigVis = document.getElementById('sigVisualPill');
+            sigVis.textContent = isImgAI ? 'VISUAL: SYNTHETIC' : 'VISUAL: NATURAL';
+            sigVis.className = `text-[11px] font-mono px-2.5 py-1 rounded-lg glass-subtle ${isImgAI ? 'text-[#ff2a5f] border-[#ff2a5f]/35' : 'text-[#00f0ff] border-[#00f0ff]/35'}`;
+
+            const sigMeta = document.getElementById('sigMetaPill');
+            if (data.has_ai_metadata) {
+                sigMeta.textContent = 'META: AI GENERATOR TAG';
+                sigMeta.className = 'text-[11px] font-mono px-2.5 py-1 rounded-lg glass-subtle text-[#ff2a5f] border-[#ff2a5f]/35';
+            } else if (data.has_exif) {
+                sigMeta.textContent = 'META: CAMERA EXIF OK';
+                sigMeta.className = 'text-[11px] font-mono px-2.5 py-1 rounded-lg glass-subtle text-[#00f0ff] border-[#00f0ff]/35';
+            } else {
+                sigMeta.textContent = 'META: STRIPPED';
+                sigMeta.className = 'text-[11px] font-mono px-2.5 py-1 rounded-lg glass-subtle text-[#ffb800] border-[#ffb800]/30';
+            }
+
+            const sigOcr = document.getElementById('sigOcrPill');
+            if (data.has_text) {
+                const isTxtAi = /ai|generated/i.test(data.text_prediction || '');
+                sigOcr.textContent = `OCR: ${isTxtAi ? 'AI TEXT' : 'HUMAN TEXT'}`;
+                sigOcr.className = `text-[11px] font-mono px-2.5 py-1 rounded-lg glass-subtle ${isTxtAi ? 'text-[#ff2a5f] border-[#ff2a5f]/35' : 'text-[#00f0ff] border-[#00f0ff]/35'}`;
+            } else {
+                sigOcr.textContent = 'OCR: NO PAYLOAD';
+                sigOcr.className = 'text-[11px] font-mono px-2.5 py-1 rounded-lg glass-subtle text-slate-400';
+            }
+
+            // Interactive XAI Before/After Slider
+            const xaiCard = document.getElementById('xaiHeatmapCard');
+            if (data.xai_heatmap_base64) {
+                const hmSrc = data.xai_heatmap_base64.startsWith('data:')
+                    ? data.xai_heatmap_base64
+                    : `data:image/png;base64,${data.xai_heatmap_base64}`;
+                const origSrc = data.xai_source_base64
+                    ? `data:image/png;base64,${data.xai_source_base64}`
+                    : (document.getElementById('imagePreview').src || fallbackSrc);
+
+                document.getElementById('xaiHeatmapImg').src = hmSrc;
+                document.getElementById('xaiOriginalImg').src = origSrc;
+                setXaiSplit(50);
+                document.getElementById('xaiRangeInput').value = 50;
+                xaiCard.classList.remove('hidden');
+            } else {
+                xaiCard.classList.add('hidden');
+            }
+
+            // OCR Panel
+            const ocrBadge = document.getElementById('ocrVerdictBadge');
+            const ocrFound = document.getElementById('ocrFoundContainer');
+            const ocrEmpty = document.getElementById('ocrEmptyContainer');
+            if (data.has_text) {
+                ocrFound.classList.remove('hidden');
+                ocrEmpty.classList.add('hidden');
+                const isTxtAi = /ai|generated/i.test(data.text_prediction || '');
+                const bar = document.getElementById('ocrConfidenceBar');
+                document.getElementById('ocrVerdictHeading').textContent = data.text_prediction;
+                document.getElementById('ocrConfidenceValue').textContent = `${data.text_confidence}%`;
+                ocrBadge.textContent = isTxtAi ? 'AI TEXT' : 'HUMAN';
+                ocrBadge.className = `text-[10px] font-mono font-semibold px-2 py-0.5 rounded-full border ${isTxtAi ? 'text-[#ff2a5f] border-[#ff2a5f]/40 bg-[#ff2a5f]/10' : 'text-[#00f0ff] border-[#00f0ff]/40 bg-[#00f0ff]/10'}`;
+                bar.className = `progress-bar h-full rounded-full ${isTxtAi ? 'bg-[#ff2a5f]' : 'bg-[#00f0ff]'}`;
+                const words = data.extracted_text.trim() ? data.extracted_text.trim().split(/\s+/).length : 0;
+                document.getElementById('ocrWordCountBadge').textContent = `${words} WORDS`;
+                document.getElementById('ocrReadoutText').textContent = data.extracted_text;
+                setTimeout(() => { bar.style.width = `${data.text_confidence}%`; }, 60);
+            } else {
+                ocrFound.classList.add('hidden');
+                ocrEmpty.classList.remove('hidden');
+                ocrBadge.textContent = 'NONE';
+                ocrBadge.className = 'text-[10px] font-mono font-semibold px-2 py-0.5 rounded-full border border-slate-700 text-slate-400';
+            }
+        }
+
+        function setXaiSplit(pct) {
+            const val = Math.max(0, Math.min(100, Number(pct)));
+            const container = document.getElementById('xaiCompareContainer');
+            if (container) container.style.setProperty('--split', `${val}%`);
+            const lbl = document.getElementById('xaiSplitReadout');
+            if (lbl) lbl.textContent = `${Math.round(val)}% SPLIT`;
+        }
+
+        function initXaiSlider() {
+            const container = document.getElementById('xaiCompareContainer');
+            const range = document.getElementById('xaiRangeInput');
+            if (!container) return;
+
+            let dragging = false;
+            const updateFromPointer = (clientX) => {
+                const rect = container.getBoundingClientRect();
+                if (rect.width <= 0) return;
+                const pct = Math.max(0, Math.min(100, ((clientX - rect.left) / rect.width) * 100));
+                setXaiSplit(pct);
+                if (range) range.value = Math.round(pct);
+            };
+
+            container.addEventListener('pointerdown', (e) => {
+                dragging = true;
+                container.setPointerCapture(e.pointerId);
+                updateFromPointer(e.clientX);
+            });
+            container.addEventListener('pointermove', (e) => {
+                if (dragging) updateFromPointer(e.clientX);
+            });
+            container.addEventListener('pointerup', () => { dragging = false; });
+            container.addEventListener('pointercancel', () => { dragging = false; });
+        }
+
+        function round1(v) { return Math.round(v * 10) / 10; }
+
+        function copyExtractedText() {
+            const text = document.getElementById('ocrReadoutText').textContent;
+            navigator.clipboard.writeText(text).then(() => {
+                const btn = document.getElementById('copyBtnText');
+                btn.textContent = 'COPIED';
+                setTimeout(() => { btn.textContent = 'COPY PAYLOAD'; }, 1800);
+            });
+        }
+
+        // ============================================================
+        // TAB 3: AI TEXT & LINK AUDITOR
+        // ============================================================
         function updateTextCounts() {
             const text = document.getElementById('textInput').value;
-            const chars = text.length;
             const words = text.trim() ? text.trim().split(/\s+/).length : 0;
-            document.getElementById('charCount').textContent = `${chars} characters`;
-            document.getElementById('wordCount').textContent = `${words} words`;
+            document.getElementById('charCount').textContent = `${text.length} CHARS`;
+            document.getElementById('wordCount').textContent = `${words} WORDS`;
         }
 
         function clearText() {
             document.getElementById('textInput').value = '';
             updateTextCounts();
-            resetResults();
+            document.getElementById('textResultsPanel').classList.add('hidden');
+            document.getElementById('textSkeleton').classList.add('hidden');
         }
 
         function loadSampleText(type) {
-            const sampleAI = "The rapid development of artificial intelligence marks a transformative milestone across multifaceted domains. Furthermore, it serves as a testament to human innovation, underscoring new paradigms in machine learning architectures while reshaping the digital frontier.";
-            const sampleHuman = "I just got back from the grocery store and realized I completely forgot to buy milk. Honestly don't feel like driving back out in this traffic, so I guess black coffee it is for tomorrow morning!";
-            
+            const sampleAI = "The rapid proliferation of generative artificial intelligence represents a transformative paradigm shift across multifaceted industries. Furthermore, it serves as a testament to computational innovation, underscoring novel methodologies in transformer architectures while reshaping the modern digital landscape.";
+            const sampleHuman = "Just got back from grabbing coffee near the station and realized I left my charger at work again. Honestly not walking back in the rain, so I'm rationing 18% battery until tonight!";
             document.getElementById('textInput').value = type === 'ai' ? sampleAI : sampleHuman;
             updateTextCounts();
-            resetResults();
+            document.getElementById('textResultsPanel').classList.add('hidden');
         }
 
-        // Helper to format file sizes
-        function formatBytes(bytes) {
-            if (bytes === 0) return '0 Bytes';
-            const k = 1024;
-            const sizes = ['Bytes', 'KB', 'MB', 'GB'];
-            const i = Math.floor(Math.log(bytes) / Math.log(k));
-            return parseFloat((bytes / Math.pow(k, i)).toFixed(1)) + ' ' + sizes[i];
-        }
-
-        // Reset functions
-        function resetResults() {
-            document.getElementById('resultBox').classList.add('hidden');
-            document.getElementById('loader').classList.add('hidden');
-            if (document.getElementById('visualConfidenceBar')) document.getElementById('visualConfidenceBar').style.width = '0%';
-            if (document.getElementById('ocrConfidenceBar')) document.getElementById('ocrConfidenceBar').style.width = '0%';
-            if (document.getElementById('textOnlyBar')) document.getElementById('textOnlyBar').style.width = '0%';
-        }
-
-        function resetUI() {
-            resetResults();
-            if (activeTab === 'image') {
-                clearImage();
-            } else {
-                clearText();
-            }
-        }
-
-        // Display results
-        function displayResults(data, isTextOnly = false) {
-            document.getElementById('loader').classList.add('hidden');
-            document.getElementById('resultBox').classList.remove('hidden');
-
-            const multimodalBanner = document.getElementById('multimodalBanner');
-            const dualResultsGrid = document.getElementById('dualResultsGrid');
-            const standaloneTextCard = document.getElementById('standaloneTextCard');
-
-            if (isTextOnly) {
-                // Standalone Text Mode
-                multimodalBanner.classList.add('hidden');
-                dualResultsGrid.classList.add('hidden');
-                standaloneTextCard.classList.remove('hidden');
-
-                const isAI = data.prediction.toLowerCase().includes("ai") || data.prediction.toLowerCase().includes("generated");
-                const conf = data.confidence_score || 0;
-
-                const card = document.getElementById('standaloneTextCard');
-                const iconBox = document.getElementById('textOnlyIconContainer');
-                const badge = document.getElementById('textOnlyBadge');
-                const heading = document.getElementById('textOnlyHeading');
-                const desc = document.getElementById('textOnlyDescription');
-                const bar = document.getElementById('textOnlyBar');
-
-                if (isAI) {
-                    card.className = "p-5 rounded-xl border border-rose-200 bg-rose-50/40 mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4";
-                    iconBox.className = "w-10 h-10 rounded-xl flex items-center justify-center text-lg shrink-0 bg-rose-100 text-rose-700 border border-rose-200";
-                    badge.className = "text-[11px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full inline-block mb-1 bg-rose-100 text-rose-800 border border-rose-200";
-                    badge.textContent = "AI Signal Detected";
-                    heading.textContent = data.prediction;
-                    heading.className = "text-xl font-bold text-rose-950";
-                    desc.textContent = "Linguistic structure, uniform sentence rhythms, and token patterns align strongly with synthetic language models.";
-                    bar.className = "progress-bar h-full rounded-full bg-rose-600";
-                } else {
-                    card.className = "p-5 rounded-xl border border-emerald-200 bg-emerald-50/40 mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4";
-                    iconBox.className = "w-10 h-10 rounded-xl flex items-center justify-center text-lg shrink-0 bg-emerald-100 text-emerald-700 border border-emerald-200";
-                    badge.className = "text-[11px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full inline-block mb-1 bg-emerald-100 text-emerald-800 border border-emerald-200";
-                    badge.textContent = "Authentic Signal";
-                    heading.textContent = data.prediction;
-                    heading.className = "text-xl font-bold text-emerald-950";
-                    desc.textContent = "Sentence length variance, vocabulary diversity, and conversational cadence indicate human writing.";
-                    bar.className = "progress-bar h-full rounded-full bg-emerald-600";
-                }
-
-                document.getElementById('textOnlyConfidence').textContent = conf + "%";
-                setTimeout(() => { bar.style.width = conf + "%"; }, 60);
-
-            } else {
-                // Multimodal Image + Text Mode (Side-by-Side Dual Analysis)
-                multimodalBanner.classList.remove('hidden');
-                dualResultsGrid.classList.remove('hidden');
-                standaloneTextCard.classList.add('hidden');
-
-                const isImgAI = data.prediction.toLowerCase().includes("ai") || data.prediction.toLowerCase().includes("generated");
-                const imgConf = data.confidence_score || 0;
-                const hasText = Boolean(data.has_text);
-                const isTxtAI = hasText && (data.text_prediction.toLowerCase().includes("ai") || data.text_prediction.toLowerCase().includes("generated"));
-                const txtConf = data.text_confidence || 0;
-
-                // 1. Multimodal Combined Header Banner
-                const banner = document.getElementById('multimodalBanner');
-                const bannerIconBox = document.getElementById('multimodalIconBox');
-                const bannerIcon = document.getElementById('multimodalIcon');
-                const bannerText = document.getElementById('multimodalVerdictText');
-                const bannerPill = document.getElementById('multimodalPill');
-
-                bannerText.textContent = data.multimodal_verdict || (isImgAI ? "AI-Generated Visuals Detected" : "Authentic Photograph");
-
-                if (!isImgAI && (!hasText || !isTxtAI)) {
-                    // Overall Authentic
-                    banner.className = "p-4 rounded-xl border mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-emerald-50/60 border-emerald-200";
-                    bannerIconBox.className = "w-9 h-9 rounded-lg flex items-center justify-center text-sm font-bold bg-emerald-100 text-emerald-700 shrink-0";
-                    bannerIcon.className = "fa-solid fa-shield-check";
-                    bannerPill.className = "text-xs font-semibold px-2.5 py-1 rounded-full border bg-emerald-100 text-emerald-800 border-emerald-200 self-start sm:self-center";
-                    bannerPill.textContent = "Authentic Content";
-                } else if (isImgAI && (hasText && isTxtAI)) {
-                    // Both AI
-                    banner.className = "p-4 rounded-xl border mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-rose-50/60 border-rose-200";
-                    bannerIconBox.className = "w-9 h-9 rounded-lg flex items-center justify-center text-sm font-bold bg-rose-100 text-rose-700 shrink-0";
-                    bannerIcon.className = "fa-solid fa-triangle-exclamation";
-                    bannerPill.className = "text-xs font-semibold px-2.5 py-1 rounded-full border bg-rose-100 text-rose-800 border-rose-200 self-start sm:self-center";
-                    bannerPill.textContent = "AI-Generated (Image & Text)";
-                } else {
-                    // Mixed
-                    banner.className = "p-4 rounded-xl border mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-amber-50/60 border-amber-200";
-                    bannerIconBox.className = "w-9 h-9 rounded-lg flex items-center justify-center text-sm font-bold bg-amber-100 text-amber-700 shrink-0";
-                    bannerIcon.className = "fa-solid fa-triangle-exclamation";
-                    bannerPill.className = "text-xs font-semibold px-2.5 py-1 rounded-full border bg-amber-100 text-amber-800 border-amber-200 self-start sm:self-center";
-                    bannerPill.textContent = "Mixed Authenticity";
-                }
-
-                // 2. Visual Image Panel
-                const visualPanel = document.getElementById('visualPanel');
-                const visualBadge = document.getElementById('visualBadge');
-                const visualHeading = document.getElementById('visualVerdictHeading');
-                const visualDesc = document.getElementById('visualDescription');
-                const visualBar = document.getElementById('visualConfidenceBar');
-
-                visualHeading.textContent = data.prediction;
-                document.getElementById('visualConfidenceValue').textContent = imgConf + "%";
-
-                if (isImgAI) {
-                    visualPanel.className = "p-5 rounded-xl border bg-rose-50/30 border-rose-200 flex flex-col justify-between shadow-xs";
-                    visualBadge.className = "text-[11px] font-semibold px-2.5 py-0.5 rounded-full border bg-rose-100 text-rose-800 border-rose-200";
-                    visualBadge.textContent = "AI Signal";
-                    visualHeading.className = "text-xl font-bold text-rose-950 mb-1";
-                    visualDesc.textContent = "Pixel features, latent diffusion artifacts, and lighting inconsistencies suggest synthetic generation.";
-                    visualBar.className = "progress-bar h-full rounded-full bg-rose-600";
-                } else {
-                    visualPanel.className = "p-5 rounded-xl border bg-emerald-50/30 border-emerald-200 flex flex-col justify-between shadow-xs";
-                    visualBadge.className = "text-[11px] font-semibold px-2.5 py-0.5 rounded-full border bg-emerald-100 text-emerald-800 border-emerald-200";
-                    visualBadge.textContent = "Real Photograph";
-                    visualHeading.className = "text-xl font-bold text-emerald-950 mb-1";
-                    visualDesc.textContent = "Hardware provenance, natural lighting, and camera noise distribution correspond with authentic capture.";
-                    visualBar.className = "progress-bar h-full rounded-full bg-emerald-600";
-                }
-                setTimeout(() => { visualBar.style.width = imgConf + "%"; }, 60);
-
-                // 3. Embedded Text Panel
-                const textPanel = document.getElementById('textPanel');
-                const ocrBadge = document.getElementById('ocrVerdictBadge');
-                const ocrFoundContainer = document.getElementById('ocrFoundContainer');
-                const ocrEmptyContainer = document.getElementById('ocrEmptyContainer');
-
-                if (hasText) {
-                    ocrFoundContainer.classList.remove('hidden');
-                    ocrEmptyContainer.classList.add('hidden');
-
-                    const ocrHeading = document.getElementById('ocrVerdictHeading');
-                    const ocrBar = document.getElementById('ocrConfidenceBar');
-                    ocrHeading.textContent = data.text_prediction;
-                    document.getElementById('ocrConfidenceValue').textContent = txtConf + "%";
-
-                    if (isTxtAI) {
-                        textPanel.className = "p-5 rounded-xl border bg-rose-50/30 border-rose-200 flex flex-col justify-between shadow-xs";
-                        ocrBadge.className = "text-[11px] font-semibold px-2.5 py-0.5 rounded-full border bg-rose-100 text-rose-800 border-rose-200";
-                        ocrBadge.textContent = "AI Text Signal";
-                        ocrHeading.className = "text-xl font-bold text-rose-950 mb-1";
-                        ocrBar.className = "progress-bar h-full rounded-full bg-rose-600";
-                    } else {
-                        textPanel.className = "p-5 rounded-xl border bg-emerald-50/30 border-emerald-200 flex flex-col justify-between shadow-xs";
-                        ocrBadge.className = "text-[11px] font-semibold px-2.5 py-0.5 rounded-full border bg-emerald-100 text-emerald-800 border-emerald-200";
-                        ocrBadge.textContent = "Human Written";
-                        ocrHeading.className = "text-xl font-bold text-emerald-950 mb-1";
-                        ocrBar.className = "progress-bar h-full rounded-full bg-emerald-600";
-                    }
-
-                    const words = data.extracted_text.trim() ? data.extracted_text.trim().split(/\s+/).length : 0;
-                    document.getElementById('ocrWordCountBadge').textContent = `${words} words`;
-                    document.getElementById('ocrReadoutText').textContent = data.extracted_text;
-
-                    setTimeout(() => { ocrBar.style.width = txtConf + "%"; }, 100);
-                } else {
-                    ocrFoundContainer.classList.add('hidden');
-                    ocrEmptyContainer.classList.remove('hidden');
-                    textPanel.className = "p-5 rounded-xl border bg-slate-50/50 border-slate-200 flex flex-col justify-between shadow-xs";
-                    ocrBadge.className = "text-[11px] font-semibold px-2.5 py-0.5 rounded-full border bg-slate-100 text-slate-500 border-slate-200";
-                    ocrBadge.textContent = "No Text Detected";
-                }
-            }
-        }
-
-        // Action: Analyze Image
-        async function analyzeImage() {
-            if (!currentFile) return;
-
-            document.getElementById('loader').classList.remove('hidden');
-            document.getElementById('loaderStatus').textContent = "Inspecting image...";
-            document.getElementById('resultBox').classList.add('hidden');
-
-            const formData = new FormData();
-            formData.append("file", currentFile);
-
-            try {
-                const res = await fetch(`${API_BASE}/detect/image`, {
-                    method: "POST",
-                    body: formData
-                });
-                
-                if (!res.ok) {
-                    throw new Error(`Server responded with status ${res.status}`);
-                }
-                const data = await res.json();
-                displayResults(data, false);
-            } catch (err) {
-                document.getElementById('loader').classList.add('hidden');
-                showToast("Inspection failed", "Could not connect to the detection API. Please ensure the backend is running at http://127.0.0.1:8000.");
-            }
-        }
-
-        // Action: Analyze Text
-        async function analyzeText() {
-            const text = document.getElementById('textInput').value.trim();
-            if (!text) {
-                showToast("Empty input", "Please enter or paste some text to inspect.");
+        async function analyzeTextOrLink() {
+            const raw = document.getElementById('textInput').value.trim();
+            if (!raw) {
+                showToast("EMPTY INPUT", "Paste text or an https:// article URL to audit.");
                 return;
             }
 
-            document.getElementById('loader').classList.remove('hidden');
-            document.getElementById('loaderStatus').textContent = "Evaluating text patterns...";
-            document.getElementById('resultBox').classList.add('hidden');
+            const isUrl = /^https?:\/\/\S+$/i.test(raw);
+            document.getElementById('textResultsPanel').classList.add('hidden');
+            document.getElementById('textSkeleton').classList.remove('hidden');
+            document.getElementById('textLoaderLabel').textContent = isUrl
+                ? 'FETCHING WEBPAGE & AUDITING EXTRACTED TEXT...'
+                : 'AUDITING TOKEN DISTRIBUTIONS & BURSTINESS...';
 
             try {
-                const res = await fetch(`${API_BASE}/detect/text`, {
-                    method: "POST",
-                    headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify({ text: text })
+                const endpoint = isUrl ? `${API_BASE}/verify-url` : `${API_BASE}/detect/text`;
+                const body = isUrl ? { url: raw } : { text: raw };
+                const res = await fetch(endpoint, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(body)
                 });
-
-                if (!res.ok) {
-                    throw new Error(`Server responded with status ${res.status}`);
-                }
-                const data = await res.json();
-                displayResults(data, true);
+                const data = await res.json().catch(() => ({}));
+                if (!res.ok) throw new Error(data.detail || `HTTP ${res.status}`);
+                document.getElementById('textSkeleton').classList.add('hidden');
+                renderTextResults(data);
             } catch (err) {
-                document.getElementById('loader').classList.add('hidden');
-                showToast("Inspection failed", "Could not connect to the detection API. Please ensure the backend is running at http://127.0.0.1:8000.");
+                document.getElementById('textSkeleton').classList.add('hidden');
+                showToast("AUDIT FAILED", err.message || "Unable to complete linguistic audit.");
             }
+        }
+
+        function renderTextResults(data) {
+            const panel = document.getElementById('textResultsPanel');
+            panel.classList.remove('hidden');
+
+            const isAI = /ai|generated/i.test(data.prediction || '');
+            const aiPct = typeof data.ai_probability === 'number' && data.ai_probability > 0
+                ? data.ai_probability
+                : (isAI ? data.confidence_score : 100 - data.confidence_score);
+
+            setRadialGauge('textGaugeRing', 'textGaugePct', aiPct);
+
+            const pill = document.getElementById('textVerdictPill');
+            pill.textContent = isAI ? 'AI PROBABLE' : 'HUMAN AUTHORED';
+            pill.className = `text-[10px] font-mono font-bold px-2.5 py-0.5 rounded-full border inline-block mb-1 ${
+                isAI
+                    ? 'bg-[#ff2a5f]/15 text-[#ff2a5f] border-[#ff2a5f]/40'
+                    : 'bg-[#00f0ff]/15 text-[#00f0ff] border-[#00f0ff]/40'
+            }`;
+
+            document.getElementById('textVerdictHeading').textContent = data.prediction;
+            document.getElementById('textConfChip').textContent = `CONF: ${data.confidence_score}%`;
+
+            const perp = data.perplexity_index ?? 50;
+            const burst = data.burstiness_score ?? 50;
+            document.getElementById('perplexityVal').textContent = `${perp}/100`;
+            document.getElementById('burstinessVal').textContent = `${burst}/100`;
+            setTimeout(() => {
+                document.getElementById('perplexityBar').style.width = `${perp}%`;
+                document.getElementById('burstinessBar').style.width = `${burst}%`;
+            }, 60);
+
+            const sentBox = document.getElementById('sentenceBreakdown');
+            sentBox.innerHTML = '';
+            const sentences = data.sentences || [];
+            if (sentences.length === 0) {
+                sentBox.innerHTML = '<p class="text-xs font-mono text-slate-400">No multi-word sentences segmented.</p>';
+                return;
+            }
+            sentences.forEach(s => {
+                const row = document.createElement('div');
+                row.className = s.is_ai
+                    ? 'p-3 rounded-xl bg-[#ff2a5f]/10 border border-[#ff2a5f]/30 flex flex-col sm:flex-row sm:items-center justify-between gap-2'
+                    : 'p-3 rounded-xl bg-[#00f0ff]/[0.06] border border-[#00f0ff]/20 flex flex-col sm:flex-row sm:items-center justify-between gap-2';
+
+                const txt = document.createElement('span');
+                txt.className = 'text-slate-100';
+                txt.textContent = s.text;
+
+                const badge = document.createElement('span');
+                badge.className = `text-[10px] font-mono font-bold px-2 py-0.5 rounded shrink-0 self-start sm:self-center ${
+                    s.is_ai ? 'bg-[#ff2a5f]/20 text-[#ff2a5f]' : 'bg-[#00f0ff]/15 text-[#00f0ff]'
+                }`;
+                badge.textContent = `${s.ai_probability}% AI`;
+
+                row.appendChild(txt);
+                row.appendChild(badge);
+                sentBox.appendChild(row);
+            });
         }
 
         // Toast notifications
         function showToast(title, message) {
-            const toast = document.getElementById('toast');
             document.getElementById('toastTitle').textContent = title;
             document.getElementById('toastMessage').textContent = message;
-            toast.classList.remove('hidden');
-            setTimeout(() => {
-                hideToast();
-            }, 6000);
+            document.getElementById('toast').classList.remove('hidden');
+            setTimeout(hideToast, 6500);
         }
-
         function hideToast() {
             document.getElementById('toast').classList.add('hidden');
         }
 
-        // Copy text helper
-        function copyExtractedText() {
-            const text = document.getElementById('ocrReadoutText').textContent;
-            navigator.clipboard.writeText(text).then(() => {
-                const copyBtnText = document.getElementById('copyBtnText');
-                copyBtnText.textContent = "Copied!";
-                setTimeout(() => {
-                    copyBtnText.textContent = "Copy text";
-                }, 2000);
+        // ============================================================
+        // TAB 2: LIVE WEBCAM & VIDEO-CALL DEEPFAKE GUARD (/ws/liveness)
+        // ============================================================
+        let livenessStream = null;
+        let livenessWs = null;
+        let livenessFrameTimer = null;
+        let livenessRunning = false;
+        let activeChallengeId = null;
+        let activeChallengePhase = null;
+        let challengeTimers = [];
+
+        async function refreshCameras() {
+            if (!navigator.mediaDevices || !navigator.mediaDevices.enumerateDevices) return;
+            try {
+                const devices = await navigator.mediaDevices.enumerateDevices();
+                const videoInputs = devices.filter(d => d.kind === 'videoinput');
+                const select = document.getElementById('cameraSelect');
+                const prev = select.value;
+                select.innerHTML = '';
+
+                if (videoInputs.length === 0) {
+                    const opt = document.createElement('option');
+                    opt.value = '';
+                    opt.textContent = 'Default Webcam';
+                    select.appendChild(opt);
+                    return;
+                }
+
+                videoInputs.forEach((dev, idx) => {
+                    const opt = document.createElement('option');
+                    opt.value = dev.deviceId;
+                    opt.textContent = dev.label || `Camera ${idx + 1}`;
+                    select.appendChild(opt);
+                });
+
+                if (prev && videoInputs.some(d => d.deviceId === prev)) {
+                    select.value = prev;
+                }
+            } catch (_) {}
+        }
+
+        function toggleLivenessGuard() {
+            if (livenessRunning) stopLivenessGuard();
+            else startLivenessGuard();
+        }
+
+        function resetLivenessUI() {
+            document.getElementById('liveTrustScore').textContent = '--%';
+            document.getElementById('liveVerdictBadgeTag').textContent = 'INIT';
+            document.getElementById('liveVerdictTitle').textContent = 'Starting Biometric Stream...';
+            document.getElementById('liveVerdictSummary').textContent = 'Initializing webcam feed and MediaPipe landmarks.';
+            document.getElementById('rppgBpmValue').textContent = '--';
+            document.getElementById('rppgSnrValue').textContent = '--';
+            document.getElementById('rppgBufferValue').textContent = '0.0s / 5.0s';
+            document.getElementById('chipBpm').textContent = '-- BPM';
+            document.getElementById('chipSnr').textContent = '-- dB';
+            document.getElementById('chipBlinks').textContent = '0';
+            document.getElementById('clipRealProb').textContent = '--%';
+            document.getElementById('clipAiProb').textContent = '--%';
+            document.getElementById('clipRealBar').style.width = '0%';
+            document.getElementById('blinkCountVal').textContent = '0';
+            document.getElementById('earCurrentVal').textContent = '--';
+            document.getElementById('blinkRateVal').textContent = '0.0/min';
+            ['rppgWaveformCanvas', 'rppgSpectrumCanvas', 'earSparklineCanvas'].forEach(id => {
+                const c = document.getElementById(id);
+                if (c) c.getContext('2d').clearRect(0, 0, c.width, c.height);
+            });
+        }
+
+        async function startLivenessGuard() {
+            if (livenessRunning) return;
+            if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                showToast(
+                    "HTTPS OR LOCALHOST REQUIRED",
+                    "Mobile browsers restrict live camera access on plain HTTP Wi-Fi URLs. Media Scan and Text Audit work normally over Wi-Fi."
+                );
+                return;
+            }
+            resetLivenessUI();
+
+            const selectedDeviceId = document.getElementById('cameraSelect').value;
+            const constraints = {
+                video: selectedDeviceId
+                    ? { deviceId: { exact: selectedDeviceId }, width: { ideal: 640 }, height: { ideal: 480 }, frameRate: { ideal: 20 } }
+                    : { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 }, frameRate: { ideal: 20 } },
+                audio: false
+            };
+
+            try {
+                livenessStream = await navigator.mediaDevices.getUserMedia(constraints);
+            } catch (_) {
+                showToast("CAMERA PERMISSION DENIED", "Grant webcam permissions to activate Live Call Guard.");
+                return;
+            }
+
+            await refreshCameras();
+
+            const video = document.getElementById('livenessVideo');
+            video.srcObject = livenessStream;
+            await video.play();
+            video.classList.remove('hidden');
+            document.getElementById('videoPlaceholder').classList.add('hidden');
+            document.getElementById('liveStreamPill').classList.remove('hidden');
+            document.getElementById('floatingHudChips').classList.remove('hidden');
+
+            setWsBadge('connecting');
+            livenessWs = new WebSocket(LIVENESS_WS_URL);
+
+            livenessWs.onopen = () => {
+                livenessRunning = true;
+                updateGuardButtons(true);
+                setWsBadge('connected');
+                startFrameStreaming();
+            };
+
+            livenessWs.onmessage = (event) => {
+                try {
+                    const msg = JSON.parse(event.data);
+                    if (msg.type === 'ready') {
+                        document.getElementById('clipModelTag').textContent = `clip (${msg.clip_mode})`;
+                    } else if (msg.type === 'telemetry') {
+                        renderLivenessTelemetry(msg);
+                    } else if (msg.type === 'challenge_started') {
+                        runChallengeSequence(msg);
+                    } else if (msg.type === 'challenge_result') {
+                        endChallengeOverlay();
+                        renderChallengeResult(msg.result);
+                    } else if (msg.type === 'error') {
+                        showToast("LIVENESS ERROR", msg.detail || "Unable to initialize MediaPipe session.");
+                        stopLivenessGuard();
+                    }
+                } catch (_) {}
+            };
+
+            livenessWs.onerror = () => {
+                showToast("WS CONNECTION ERROR", `Failed to reach ${LIVENESS_WS_URL}`);
+                stopLivenessGuard();
+            };
+
+            livenessWs.onclose = () => {
+                if (livenessRunning) stopLivenessGuard();
+            };
+        }
+
+        function stopLivenessGuard() {
+            livenessRunning = false;
+            endChallengeOverlay();
+
+            if (livenessFrameTimer) { clearInterval(livenessFrameTimer); livenessFrameTimer = null; }
+            if (livenessWs) { try { livenessWs.close(); } catch (_) {} livenessWs = null; }
+            if (livenessStream) { livenessStream.getTracks().forEach(t => t.stop()); livenessStream = null; }
+
+            const video = document.getElementById('livenessVideo');
+            video.srcObject = null;
+            video.classList.add('hidden');
+            document.getElementById('videoPlaceholder').classList.remove('hidden');
+            document.getElementById('liveStreamPill').classList.add('hidden');
+            document.getElementById('floatingHudChips').classList.add('hidden');
+
+            const overlay = document.getElementById('livenessOverlay');
+            overlay.getContext('2d').clearRect(0, 0, overlay.width, overlay.height);
+
+            updateGuardButtons(false);
+            setWsBadge('disconnected');
+        }
+
+        function updateGuardButtons(running) {
+            const btn = document.getElementById('btnStartGuard');
+            const icon = document.getElementById('btnStartGuardIcon');
+            const txt = document.getElementById('btnStartGuardText');
+            const btnChg = document.getElementById('btnRunChallenge');
+
+            if (running) {
+                btn.className = "py-2 px-4 bg-[#ff2a5f] hover:bg-rose-500 text-white rounded-xl text-xs font-mono font-bold flex items-center gap-2 active:scale-95 transition-all cursor-pointer";
+                icon.className = "fa-solid fa-stop";
+                txt.textContent = "DISARM";
+                btnChg.disabled = false;
+            } else {
+                btn.className = "py-2 px-4 bg-[#00f0ff] hover:bg-sky-300 text-[#07090e] rounded-xl text-xs font-mono font-bold flex items-center gap-2 active:scale-95 transition-all cursor-pointer";
+                icon.className = "fa-solid fa-video";
+                txt.textContent = "ARM GUARD";
+                btnChg.disabled = true;
+            }
+        }
+
+        function setWsBadge(state) {
+            const badge = document.getElementById('liveWsBadge');
+            if (state === 'connected') {
+                badge.className = "text-[11px] px-2.5 py-1 rounded-full border border-[#00f0ff]/40 bg-[#00f0ff]/10 text-[#00f0ff]";
+                badge.textContent = "WS LIVE";
+            } else if (state === 'connecting') {
+                badge.className = "text-[11px] px-2.5 py-1 rounded-full border border-[#ffb800]/40 bg-[#ffb800]/10 text-[#ffb800]";
+                badge.textContent = "LINKING";
+            } else {
+                badge.className = "text-[11px] px-2.5 py-1 rounded-full border border-slate-700 bg-slate-900 text-slate-400";
+                badge.textContent = "WS OFFLINE";
+            }
+        }
+
+        function startFrameStreaming() {
+            const video = document.getElementById('livenessVideo');
+            const capCanvas = document.getElementById('livenessCaptureCanvas');
+            const capCtx = capCanvas.getContext('2d');
+
+            livenessFrameTimer = setInterval(() => {
+                if (!livenessRunning || !livenessWs || livenessWs.readyState !== WebSocket.OPEN) return;
+                if (video.readyState < 2 || video.videoWidth === 0) return;
+                if (livenessWs.bufferedAmount > 256 * 1024) return;
+
+                const targetW = 400;
+                const targetH = Math.round((video.videoHeight / video.videoWidth) * targetW) || 300;
+                if (capCanvas.width !== targetW || capCanvas.height !== targetH) {
+                    capCanvas.width = targetW;
+                    capCanvas.height = targetH;
+                }
+
+                capCtx.drawImage(video, 0, 0, targetW, targetH);
+                const payload = { type: 'frame', image: capCanvas.toDataURL('image/jpeg', 0.72) };
+                if (activeChallengeId && activeChallengePhase) {
+                    payload.challenge_id = activeChallengeId;
+                    payload.challenge_phase = activeChallengePhase;
+                }
+                livenessWs.send(JSON.stringify(payload));
+            }, 66);
+        }
+
+        function startReflectionChallenge() {
+            if (!livenessRunning || !livenessWs || livenessWs.readyState !== WebSocket.OPEN) return;
+            const badge = document.getElementById('challengeBadge');
+            badge.className = "text-[10px] font-mono px-2 py-0.5 rounded-full border border-[#ffb800]/40 text-[#ffb800]";
+            badge.textContent = "RUNNING";
+            livenessWs.send(JSON.stringify({ type: 'start_challenge' }));
+        }
+
+        function runChallengeSequence(msg) {
+            endChallengeOverlay();
+            activeChallengeId = msg.challenge_id;
+            const phases = msg.phases || [];
+            const overlay = document.getElementById('challengeOverlay');
+            const stepEl = document.getElementById('challengeOverlayStep');
+            const labelEl = document.getElementById('challengeOverlayLabel');
+            const progEl = document.getElementById('challengeOverlayProgress');
+
+            overlay.classList.remove('hidden');
+
+            phases.forEach((p, idx) => {
+                const t = setTimeout(() => {
+                    activeChallengePhase = p.name;
+                    overlay.style.backgroundColor = p.hex;
+                    stepEl.textContent = `PHASE ${idx + 1} / ${phases.length}`;
+                    labelEl.textContent = p.label;
+                    progEl.style.width = `${Math.round(((idx + 1) / phases.length) * 100)}%`;
+                }, p.start_ms);
+                challengeTimers.push(t);
+            });
+
+            const finishTimer = setTimeout(() => {
+                activeChallengePhase = null;
+                if (livenessWs && livenessWs.readyState === WebSocket.OPEN) {
+                    livenessWs.send(JSON.stringify({ type: 'finish_challenge', challenge_id: activeChallengeId }));
+                }
+            }, (msg.total_duration_ms || 3000) + 80);
+            challengeTimers.push(finishTimer);
+        }
+
+        function endChallengeOverlay() {
+            challengeTimers.forEach(t => clearTimeout(t));
+            challengeTimers = [];
+            activeChallengeId = null;
+            activeChallengePhase = null;
+            const overlay = document.getElementById('challengeOverlay');
+            overlay.classList.add('hidden');
+            overlay.style.backgroundColor = '#07090e';
+        }
+
+        function renderChallengeResult(res) {
+            if (!res) return;
+            const badge = document.getElementById('challengeBadge');
+            document.getElementById('challengeCorrVal').textContent = res.correlation !== undefined ? res.correlation.toFixed(2) : '--';
+            document.getElementById('challengeRbVal').textContent = res.rb_swing !== undefined ? res.rb_swing.toFixed(1) : '--';
+            document.getElementById('challengeScoreVal').textContent = res.score !== undefined ? `${res.score}%` : '--';
+
+            if (res.passed) {
+                badge.className = "text-[10px] font-mono px-2 py-0.5 rounded-full border border-[#00f0ff]/40 bg-[#00f0ff]/10 text-[#00f0ff]";
+                badge.textContent = "PASSED";
+            } else {
+                badge.className = "text-[10px] font-mono px-2 py-0.5 rounded-full border border-[#ff2a5f]/40 bg-[#ff2a5f]/10 text-[#ff2a5f]";
+                badge.textContent = "SPOOF";
+            }
+            document.getElementById('challengeStatusText').textContent = res.reason || '';
+        }
+
+        function renderLivenessTelemetry(data) {
+            const v = data.verdict || {};
+            const banner = document.getElementById('liveVerdictBanner');
+            const iconBox = document.getElementById('liveVerdictIconBox');
+            const icon = document.getElementById('liveVerdictIcon');
+            const tag = document.getElementById('liveVerdictBadgeTag');
+
+            document.getElementById('liveVerdictTitle').textContent = v.label || 'Monitoring';
+            document.getElementById('liveVerdictSummary').textContent = v.summary || '';
+            document.getElementById('liveTrustScore').textContent = v.liveness_score ? `${v.liveness_score}%` : '--%';
+
+            if (v.level === 'authentic') {
+                banner.className = "p-4 rounded-xl glass-subtle border border-[#00f0ff]/40 glow-cyan mb-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3";
+                iconBox.className = "w-10 h-10 rounded-xl flex items-center justify-center text-sm bg-[#00f0ff]/15 text-[#00f0ff] border border-[#00f0ff]/40 shrink-0";
+                icon.className = "fa-solid fa-shield-check";
+                tag.className = "text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-[#00f0ff]/20 text-[#00f0ff]";
+                tag.textContent = "LIVE HUMAN";
+            } else if (v.level === 'danger') {
+                banner.className = "p-4 rounded-xl glass-subtle border border-[#ff2a5f]/50 glow-crimson mb-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3";
+                iconBox.className = "w-10 h-10 rounded-xl flex items-center justify-center text-sm bg-[#ff2a5f]/15 text-[#ff2a5f] border border-[#ff2a5f]/40 shrink-0";
+                icon.className = "fa-solid fa-triangle-exclamation";
+                tag.className = "text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-[#ff2a5f]/20 text-[#ff2a5f]";
+                tag.textContent = "SPOOF ALERT";
+            } else if (v.level === 'warning') {
+                banner.className = "p-4 rounded-xl glass-subtle border border-[#ffb800]/40 mb-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3";
+                iconBox.className = "w-10 h-10 rounded-xl flex items-center justify-center text-sm bg-[#ffb800]/15 text-[#ffb800] border border-[#ffb800]/40 shrink-0";
+                icon.className = "fa-solid fa-user-slash";
+                tag.className = "text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-[#ffb800]/20 text-[#ffb800]";
+                tag.textContent = "NO TARGET";
+            } else {
+                banner.className = "p-4 rounded-xl glass-subtle border border-sky-400/20 mb-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3";
+                iconBox.className = "w-10 h-10 rounded-xl flex items-center justify-center text-sm bg-[#ffb800]/10 text-[#ffb800] border border-[#ffb800]/30 shrink-0";
+                icon.className = "fa-solid fa-wave-square";
+                tag.className = "text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-[#ffb800]/15 text-[#ffb800]";
+                tag.textContent = "CALIBRATING";
+            }
+
+            drawFaceOverlay(data);
+
+            const rppg = data.rppg || {};
+            const rppgBadge = document.getElementById('rppgBadge');
+            document.getElementById('rppgBufferValue').textContent = `${(rppg.buffer_seconds || 0).toFixed(1)}s / 5.0s`;
+
+            if (!rppg.ready) {
+                rppgBadge.className = "px-2 py-0.5 rounded-full border border-[#ffb800]/40 text-[#ffb800]";
+                rppgBadge.textContent = "BUFFERING";
+                document.getElementById('rppgBpmValue').textContent = "--";
+                document.getElementById('rppgSnrValue').textContent = "--";
+                document.getElementById('chipBpm').textContent = "-- BPM";
+                document.getElementById('chipSnr').textContent = "-- dB";
+            } else {
+                const bpmStr = rppg.bpm ? Math.round(rppg.bpm) : "--";
+                document.getElementById('rppgBpmValue').textContent = bpmStr;
+                document.getElementById('rppgSnrValue').textContent = `${rppg.snr_db}`;
+                document.getElementById('chipBpm').textContent = `${bpmStr} BPM`;
+                document.getElementById('chipSnr').textContent = `${rppg.snr_db} dB`;
+
+                if (rppg.pulse_detected) {
+                    rppgBadge.className = "px-2 py-0.5 rounded-full border border-[#00f0ff]/40 bg-[#00f0ff]/10 text-[#00f0ff]";
+                    rppgBadge.textContent = "PULSE OK";
+                } else {
+                    rppgBadge.className = "px-2 py-0.5 rounded-full border border-[#ff2a5f]/40 bg-[#ff2a5f]/10 text-[#ff2a5f]";
+                    rppgBadge.textContent = "FLAT";
+                }
+                drawLineChart('rppgWaveformCanvas', rppg.waveform || [], '#00f0ff', true);
+                drawSpectrumChart('rppgSpectrumCanvas', rppg.spectrum || [], rppg.bpm, rppg.pulse_detected);
+            }
+
+            const clip = data.clip || {};
+            const clipBadge = document.getElementById('clipBadge');
+            if (clip.ready) {
+                document.getElementById('clipRealProb').textContent = `${clip.real_probability}%`;
+                document.getElementById('clipAiProb').textContent = `${clip.ai_probability}%`;
+                const bar = document.getElementById('clipRealBar');
+                bar.style.width = `${clip.real_probability}%`;
+
+                if (clip.ai_probability >= 65) {
+                    clipBadge.className = "text-[10px] font-mono px-2 py-0.5 rounded-full border border-[#ff2a5f]/40 text-[#ff2a5f]";
+                    clipBadge.textContent = "SPOOF";
+                    bar.className = "progress-bar h-full rounded-full bg-[#ff2a5f]";
+                } else {
+                    clipBadge.className = "text-[10px] font-mono px-2 py-0.5 rounded-full border border-[#00f0ff]/40 text-[#00f0ff]";
+                    clipBadge.textContent = "REAL";
+                    bar.className = "progress-bar h-full rounded-full bg-[#00f0ff]";
+                }
+            }
+
+            const blink = data.blink || {};
+            document.getElementById('blinkCountVal').textContent = blink.blink_count ?? 0;
+            document.getElementById('chipBlinks').textContent = blink.blink_count ?? 0;
+            document.getElementById('earCurrentVal').textContent = blink.ear ? `EAR ${blink.ear.toFixed(2)}` : '--';
+            document.getElementById('blinkRateVal').textContent = `${(blink.blinks_per_min || 0).toFixed(1)}/min`;
+            drawLineChart('earSparklineCanvas', blink.history || [], '#38bdf8', false, blink.threshold);
+
+            if (data.challenge) renderChallengeResult(data.challenge);
+        }
+
+        function drawFaceOverlay(data) {
+            const overlay = document.getElementById('livenessOverlay');
+            const rect = overlay.getBoundingClientRect();
+            if (rect.width > 0 && (overlay.width !== rect.width || overlay.height !== rect.height)) {
+                overlay.width = rect.width;
+                overlay.height = rect.height;
+            }
+            const ctx = overlay.getContext('2d');
+            const W = overlay.width;
+            const H = overlay.height;
+            ctx.clearRect(0, 0, W, H);
+            if (!data || !data.face_detected || !data.bbox) return;
+
+            const bbox = data.bbox;
+            const v = data.verdict || {};
+            const level = v.level || 'calibrating';
+            const rppg = data.rppg || {};
+            const blink = data.blink || {};
+            const clip = data.clip || {};
+            const hud = data.hud_landmarks || null;
+
+            const theme = level === 'danger'
+                ? { stroke: '#ff2a5f', glow: 'rgba(255, 42, 95, 0.45)', pillBg: 'rgba(136, 19, 55, 0.90)', tag: 'SPOOF ALERT' }
+                : (level === 'authentic'
+                    ? { stroke: '#00f0ff', glow: 'rgba(0, 240, 255, 0.38)', pillBg: 'rgba(8, 51, 68, 0.90)', tag: 'LIVE HUMAN' }
+                    : { stroke: '#ffb800', glow: 'rgba(255, 184, 0, 0.35)', pillBg: 'rgba(120, 53, 15, 0.90)', tag: 'CALIBRATING' });
+
+            const mapPt = (pt) => [(1.0 - pt[0]) * W, pt[1] * H];
+            const drawPoly = (pts, close = true) => {
+                if (!pts || pts.length < 2) return;
+                ctx.beginPath();
+                pts.forEach((p, i) => {
+                    const [px, py] = mapPt(p);
+                    if (i === 0) ctx.moveTo(px, py);
+                    else ctx.lineTo(px, py);
+                });
+                if (close) ctx.closePath();
+            };
+
+            const x = (1.0 - bbox.x2) * W;
+            const y = bbox.y1 * H;
+            const w = (bbox.x2 - bbox.x1) * W;
+            const h = (bbox.y2 - bbox.y1) * H;
+            const nowMs = performance.now();
+
+            ctx.save();
+
+            if (hud) {
+                if (hud.face_oval) {
+                    drawPoly(hud.face_oval, true);
+                    ctx.strokeStyle = theme.glow;
+                    ctx.lineWidth = 1.2;
+                    ctx.stroke();
+                }
+
+                const pulseWave = (rppg.waveform && rppg.waveform.length) ? rppg.waveform[rppg.waveform.length - 1] : 0;
+                const roiAlpha = 0.11 + Math.max(0, pulseWave) * 0.16;
+                ['forehead', 'left_cheek', 'right_cheek'].forEach(zone => {
+                    if (!hud[zone]) return;
+                    drawPoly(hud[zone], true);
+                    ctx.fillStyle = level === 'danger'
+                        ? `rgba(255, 42, 95, ${roiAlpha.toFixed(2)})`
+                        : `rgba(0, 240, 255, ${roiAlpha.toFixed(2)})`;
+                    ctx.fill();
+                    ctx.strokeStyle = level === 'danger' ? 'rgba(255, 42, 95, 0.6)' : 'rgba(0, 240, 255, 0.6)';
+                    ctx.lineWidth = 1;
+                    ctx.setLineDash([3, 3]);
+                    ctx.stroke();
+                    ctx.setLineDash([]);
+                });
+
+                const eyeColor = blink.is_blinking ? '#ffb800' : '#00f0ff';
+                ['left_eye', 'right_eye'].forEach(eye => {
+                    if (!hud[eye]) return;
+                    drawPoly(hud[eye], true);
+                    ctx.strokeStyle = eyeColor;
+                    ctx.lineWidth = blink.is_blinking ? 2.4 : 1.5;
+                    ctx.stroke();
+                });
+            }
+
+            const scanProgress = (nowMs % 2200) / 2200;
+            const scanY = y + scanProgress * h;
+            const scanGrad = ctx.createLinearGradient(x, scanY - 10, x, scanY + 10);
+            scanGrad.addColorStop(0, 'rgba(255,255,255,0)');
+            scanGrad.addColorStop(0.5, theme.glow);
+            scanGrad.addColorStop(1, 'rgba(255,255,255,0)');
+            ctx.fillStyle = scanGrad;
+            ctx.fillRect(x + 2, Math.max(y, scanY - 8), Math.max(0, w - 4), 16);
+
+            const cLen = Math.min(22, w * 0.2, h * 0.2);
+            ctx.strokeStyle = theme.stroke;
+            ctx.lineWidth = 2.5;
+            ctx.shadowColor = theme.stroke;
+            ctx.shadowBlur = 10;
+            ctx.beginPath();
+            ctx.moveTo(x, y + cLen); ctx.lineTo(x, y); ctx.lineTo(x + cLen, y);
+            ctx.moveTo(x + w - cLen, y); ctx.lineTo(x + w, y); ctx.lineTo(x + w, y + cLen);
+            ctx.moveTo(x, y + h - cLen); ctx.lineTo(x, y + h); ctx.lineTo(x + cLen, y + h);
+            ctx.moveTo(x + w - cLen, y + h); ctx.lineTo(x + w, y + h); ctx.lineTo(x + w, y + h - cLen);
+            ctx.stroke();
+            ctx.shadowBlur = 0;
+
+            const scoreStr = v.liveness_score ? ` ${Math.round(v.liveness_score)}%` : '';
+            const topLabel = `${theme.tag}${scoreStr}`;
+            ctx.font = '700 11px JetBrains Mono, monospace';
+            const topTw = ctx.measureText(topLabel).width + 18;
+            const topPillX = Math.max(6, Math.min(W - topTw - 6, x + (w - topTw) / 2));
+            const topPillY = Math.max(6, y - 28);
+
+            ctx.fillStyle = theme.pillBg;
+            ctx.beginPath();
+            ctx.roundRect(topPillX, topPillY, topTw, 22, 6);
+            ctx.fill();
+            ctx.strokeStyle = theme.stroke;
+            ctx.lineWidth = 1;
+            ctx.stroke();
+            ctx.fillStyle = '#ffffff';
+            ctx.fillText(topLabel, topPillX + 9, topPillY + 14.5);
+
+            ctx.restore();
+        }
+
+        function drawLineChart(canvasId, values, color, bipolar = false, threshold = null) {
+            const canvas = document.getElementById(canvasId);
+            if (!canvas) return;
+            const ctx = canvas.getContext('2d');
+            const w = canvas.width;
+            const h = canvas.height;
+            ctx.clearRect(0, 0, w, h);
+
+            if (bipolar) {
+                ctx.strokeStyle = 'rgba(56, 189, 248, 0.10)';
+                ctx.lineWidth = 1;
+                ctx.beginPath();
+                ctx.moveTo(0, h / 2);
+                ctx.lineTo(w, h / 2);
+                ctx.stroke();
+            }
+
+            if (!values || values.length < 2) return;
+
+            const minV = bipolar ? -1.05 : 0.1;
+            const maxV = bipolar ? 1.05 : 0.45;
+
+            if (threshold !== null) {
+                const ty = h - ((threshold - minV) / (maxV - minV)) * (h - 6) - 3;
+                ctx.strokeStyle = 'rgba(255, 184, 0, 0.45)';
+                ctx.lineWidth = 1;
+                ctx.setLineDash([3, 3]);
+                ctx.beginPath();
+                ctx.moveTo(0, ty);
+                ctx.lineTo(w, ty);
+                ctx.stroke();
+                ctx.setLineDash([]);
+            }
+
+            ctx.strokeStyle = color;
+            ctx.lineWidth = 2;
+            ctx.shadowColor = color;
+            ctx.shadowBlur = 6;
+            ctx.beginPath();
+            values.forEach((val, idx) => {
+                const px = (idx / (values.length - 1)) * w;
+                const norm = Math.max(0, Math.min(1, (val - minV) / (maxV - minV)));
+                const py = h - norm * (h - 8) - 4;
+                if (idx === 0) ctx.moveTo(px, py);
+                else ctx.lineTo(px, py);
+            });
+            ctx.stroke();
+            ctx.shadowBlur = 0;
+        }
+
+        function drawSpectrumChart(canvasId, spectrum, peakBpm, pulseDetected) {
+            const canvas = document.getElementById(canvasId);
+            if (!canvas) return;
+            const ctx = canvas.getContext('2d');
+            const w = canvas.width;
+            const h = canvas.height;
+            ctx.clearRect(0, 0, w, h);
+            if (!spectrum || spectrum.length === 0) return;
+
+            const barW = Math.max(2, w / spectrum.length - 1.5);
+            spectrum.forEach((pt, idx) => {
+                const x = (idx / spectrum.length) * w;
+                const barH = Math.max(2, pt.power * (h - 8));
+                const isPeak = peakBpm && Math.abs(pt.bpm - peakBpm) < 6;
+                ctx.fillStyle = isPeak ? (pulseDetected ? '#00f0ff' : '#ff2a5f') : 'rgba(148, 163, 184, 0.35)';
+                ctx.fillRect(x, h - barH, barW, barH);
             });
         }
     </script>
