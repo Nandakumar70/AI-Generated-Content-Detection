@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>VERITASAI Inspector</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      width: 360px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif;
+      background: #f8fafc;
+      color: #0f172a;
+    }
+    .header {
+      background: #0f172a;
+      color: #ffffff;
+      padding: 12px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .header-title { font-size: 13px; font-weight: 700; letter-spacing: 0.02em; }
+    .header-sub { font-size: 10px; color: #94a3b8; }
+    .container { padding: 14px; }
+    .card {
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+      padding: 12px;
+      margin-bottom: 12px;
+    }
+    .verdict-box {
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid #e2e8f0;
+      background: #f8fafc;
+    }
+    .verdict-ai { background: #fff1f2; border-color: #fecdd3; }
+    .verdict-real { background: #ecfdf5; border-color: #a7f3d0; }
+    .verdict-tag { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; }
+    .verdict-title { font-size: 16px; font-weight: 800; margin-top: 2px; }
+    .verdict-conf { font-size: 11px; color: #475569; margin-top: 2px; }
+    .prob-row {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+      font-weight: 600;
+      margin: 10px 0 4px;
+    }
+    .bar-track {
+      width: 100%;
+      height: 8px;
+      border-radius: 999px;
+      background: #e2e8f0;
+      overflow: hidden;
+      display: flex;
+    }
+    .bar-real { background: #10b981; transition: width 0.3s ease; }
+    .bar-ai { background: #f43f5e; transition: width 0.3s ease; }
+    .heatmap-wrap { margin-top: 10px; }
+    .heatmap-label {
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: #475569;
+      margin-bottom: 6px;
+    }
+    .heatmap-img {
+      width: 100%;
+      max-height: 220px;
+      object-fit: contain;
+      border-radius: 8px;
+      background: #020617;
+      border: 1px solid #e2e8f0;
+      display: block;
+    }
+    .legend {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 6px;
+      font-size: 9px;
+      color: #64748b;
+    }
+    .legend-bar {
+      flex: 1;
+      height: 6px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #000004, #420a68, #932667, #dd513a, #fca50a, #fcffa4);
+    }
+    .input-group { display: flex; gap: 6px; margin-top: 6px; }
+    input[type="text"] {
+      flex: 1;
+      padding: 7px 9px;
+      font-size: 11px;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      outline: none;
+    }
+    button {
+      padding: 7px 11px;
+      font-size: 11px;
+      font-weight: 600;
+      border: none;
+      border-radius: 8px;
+      background: #0f172a;
+      color: #ffffff;
+      cursor: pointer;
+    }
+    button:hover { background: #1e293b; }
+    .muted { font-size: 11px; color: #64748b; line-height: 1.45; }
+    .hidden { display: none !important; }
+    .footer-link {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 600;
+      color: #2563eb;
+      text-decoration: none;
+    }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <div>
+      <div class="header-title">VERITASAI Inspector</div>
+      <div class="header-sub">CLIP-ViT + Attention Rollout XAI</div>
+    </div>
+    <a class="footer-link" style="color:#93c5fd;" href="http://127.0.0.1:8000" target="_blank">Web App &rarr;</a>
+  </div>
+
+  <div class="container">
+    <!-- Empty / Standby State -->
+    <div id="emptyState" class="card">
+      <div class="muted">
+        Right-click any image or highlighted text on a webpage and choose <strong>Verify with VERITASAI</strong>, or paste an image URL below.
+      </div>
+    </div>
+
+    <!-- Loading State -->
+    <div id="loadingState" class="card hidden">
+      <div class="muted"><strong>Analyzing...</strong> Running CLIP classifier &amp; Attention Rollout heatmap.</div>
+    </div>
+
+    <!-- Error State -->
+    <div id="errorState" class="card hidden" style="border-color:#fecdd3;background:#fff1f2;">
+      <div id="errorText" style="font-size:12px;color:#9f1239;"></div>
+    </div>
+
+    <!-- Result Card -->
+    <div id="resultCard" class="card hidden">
+      <div id="verdictBox" class="verdict-box">
+        <div id="verdictTag" class="verdict-tag">Inspection Result</div>
+        <div id="verdictTitle" class="verdict-title">--</div>
+        <div id="verdictConf" class="verdict-conf">Confidence: --%</div>
+      </div>
+
+      <div class="prob-row">
+        <span id="realLabel" style="color:#059669;">Real: --%</span>
+        <span id="aiLabel" style="color:#e11d48;">AI: --%</span>
+      </div>
+      <div class="bar-track">
+        <div id="realBar" class="bar-real" style="width:0%"></div>
+        <div id="aiBar" class="bar-ai" style="width:0%"></div>
+      </div>
+
+      <div id="ocrSnippet" class="hidden" style="margin-top:8px;padding:7px 9px;border-radius:8px;background:#f8fafc;border:1px solid #e2e8f0;font-size:11px;color:#334155;"></div>
+
+      <div id="heatmapWrap" class="heatmap-wrap hidden">
+        <div class="heatmap-label">Attention Rollout Heatmap (7&times;7 ViT Patches)</div>
+        <img id="heatmapImg" class="heatmap-img" src="" alt="CLIP-ViT Attention Rollout">
+        <div class="legend">
+          <span>Low</span>
+          <div class="legend-bar"></div>
+          <span>High [CLS]</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Quick Manual URL Check -->
+    <div class="card" style="margin-bottom:0;">
+      <div style="font-size:11px;font-weight:700;color:#334155;">Quick Image URL Verify</div>
+      <div class="input-group">
+        <input id="manualUrlInput" type="text" placeholder="https://example.com/photo.jpg">
+        <button id="manualVerifyBtn">Verify</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="popup.js"></script>
+</body>
+</html>
